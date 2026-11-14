@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TaskExecutionError, isTaskRetryable } from "../errors";
-import type { TaskSnapshot, TaskArtifact } from "../types";
+import type { TaskSnapshot, TaskArtifact, TaskSubmissionParams, TaskResourceReference } from "../types";
+import type { WorkflowModelProfile } from "@/services/api/models/types";
 
 describe("Task Types and Domain Errors", () => {
     it("creates TaskExecutionError with correct properties and default retryability", () => {
@@ -57,5 +58,76 @@ describe("Task Types and Domain Errors", () => {
         expect(snapshot.artifacts).toHaveLength(3);
         expect(snapshot.artifacts?.[0].type).toBe("image");
         expect(snapshot.artifacts?.[2].type).toBe("text");
+    });
+
+    it("verifies TaskSubmissionParams and TaskResourceReference contracts", () => {
+        const reference: TaskResourceReference = {
+            id: "ref-1",
+            type: "image",
+            url: "http://example.com/ref.png",
+            dataUrl: "data:image/png;base64,...",
+            storageKey: "image:local-key",
+            name: "ref_1.png",
+        };
+
+        const params: TaskSubmissionParams = {
+            prompt: "a cinematic landscape",
+            size: { width: 1280, height: 720, aspectRatio: "16:9" },
+            seed: 42,
+            count: 2,
+            duration: 5,
+            references: [reference],
+            customParams: { steps: 20, cfg: 7.5 },
+        };
+
+        expect(params.prompt).toBe("a cinematic landscape");
+        expect(params.size?.width).toBe(1280);
+        expect(params.count).toBe(2);
+        expect(params.references).toHaveLength(1);
+        expect(params.references?.[0].type).toBe("image");
+    });
+
+    it("verifies WorkflowModelProfile discriminated union across protocols", () => {
+        const comfyProfile: WorkflowModelProfile = {
+            id: "comfy-model-1",
+            name: "ComfyUI Local Turbo",
+            capability: "image",
+            protocol: "comfyui",
+            category: "t2i",
+            capabilityConfig: {
+                version: 1,
+                references: { maxImages: 1 },
+                size: { parameter: "size", values: ["1024x1024"], default: "1024x1024", allowCustom: false },
+            },
+            slotMapping: { prompt: "CLIP Text Encode", seed: "KSampler" },
+            workflowId: "t2i_workflow",
+        };
+
+        const restProfile: WorkflowModelProfile = {
+            id: "rest-model-1",
+            name: "External REST Generator",
+            capability: "image",
+            protocol: "http_rest",
+            category: "t2i",
+            capabilityConfig: {
+                version: 1,
+                references: { maxImages: 0 },
+            },
+            endpoint: "/v1/images/generations",
+            method: "POST",
+            fieldMapping: { prompt: "prompt", size: "size" },
+        };
+
+        function getProtocol(profile: WorkflowModelProfile): string {
+            switch (profile.protocol) {
+                case "comfyui":
+                    return `comfyui:${Object.keys(profile.slotMapping).length}`;
+                case "http_rest":
+                    return `http_rest:${profile.endpoint}`;
+            }
+        }
+
+        expect(getProtocol(comfyProfile)).toBe("comfyui:2");
+        expect(getProtocol(restProfile)).toBe("http_rest:/v1/images/generations");
     });
 });

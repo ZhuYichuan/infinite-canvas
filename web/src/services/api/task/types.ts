@@ -1,4 +1,5 @@
 import type { ModelChannel } from "@/stores/use-config-store";
+import type { WorkflowModelProfile } from "@/services/api/models/types";
 
 /**
  * 任务生命周期统一阶段 (6 大核心状态)
@@ -19,6 +20,43 @@ export type TaskArtifact =
     | { type: "video"; url: string; assetId?: string; duration?: number }
     | { type: "audio"; url: string; assetId?: string; duration?: number }
     | { type: "text"; text: string };
+
+/**
+ * 任务多模态参考资源引用契约
+ */
+export interface TaskResourceReference {
+    id: string;
+    type: "image" | "video" | "audio" | "mask";
+    url?: string;
+    dataUrl?: string;
+    storageKey?: string;
+    name?: string;
+    width?: number;
+    height?: number;
+    duration?: number;
+}
+
+/**
+ * 统一任务业务语义提交入参
+ */
+export interface TaskSubmissionParams {
+    prompt: string;
+    size?: { width: number; height: number; aspectRatio?: string };
+    seed?: number;
+    count?: number;                         // 期望产物数量（批量生成）
+    duration?: number;                      // 视频/音频秒数
+    references?: TaskResourceReference[];   // 多模态输入引用
+    customParams?: Record<string, unknown>; // 专属自定义参数（如 steps, cfg 等）
+}
+
+/**
+ * 任务提交选项
+ */
+export interface TaskSubmitOptions {
+    signal?: AbortSignal;
+    onProgress?: (snapshot: TaskSnapshot) => void;
+    skipLog?: boolean;
+}
 
 /**
  * 网络断线重试动态信息
@@ -70,7 +108,17 @@ export interface TaskQueryOptions {
  * 任务生命周期驱动适配器接口 (The Seam)
  */
 export interface TaskLifecycleDriver {
-    readonly protocol: string; // 如 "comfyui" | "external_http" | "mock"
+    readonly protocol: string; // 如 "comfyui" | "http_rest" | "mock"
+
+    /**
+     * 提交新任务至底层计算服务，返回分配的 jobId 与初始快照
+     */
+    submitTask?(
+        profile: WorkflowModelProfile,
+        params: TaskSubmissionParams,
+        channel: ModelChannel,
+        options?: TaskSubmitOptions,
+    ): Promise<{ jobId: string; initialSnapshot?: TaskSnapshot }>;
 
     /**
      * 单次即时探测任务当前状态（无长时轮询副作用）

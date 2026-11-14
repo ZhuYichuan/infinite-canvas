@@ -72,16 +72,30 @@ export interface ModelSupportedTools {
     [key: string]: boolean | undefined;
 }
 
-export interface WorkflowModelProfile {
+export interface BaseModelProfile {
     id: string;
     name: string;
     capability: ModelCapabilityType;
-    protocol: "comfyui";
     category: ModelCategoryType;
     steps?: number;
     capabilityConfig: WorkflowCapabilityConfig;
-    slotMapping: Record<string, string>;
     description?: string;
     supportedTools?: ModelSupportedTools;
     durationOffset?: number;
 }
+
+export interface ComfyuiModelProfile extends BaseModelProfile {
+    protocol: "comfyui";
+    workflowId?: string;
+    slotMapping: Record<string, string>;
+}
+
+export interface RestApiModelProfile extends BaseModelProfile {
+    protocol: "http_rest";
+    endpoint: string;
+    method?: "POST" | "GET";
+    fieldMapping: Record<string, string>;
+    headers?: Record<string, string>;
+}
+
+export type WorkflowModelProfile = ComfyuiModelProfile | RestApiModelProfile;
