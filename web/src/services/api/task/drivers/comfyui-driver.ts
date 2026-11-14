@@ -1,10 +1,16 @@
 import type { ModelChannel } from "@/stores/use-config-store";
 import {
     cancelJob,
+    generateRandomSeed,
     pollJobRaw,
     queryComfyuiJobStatus,
+    submitJob,
+    uploadComfyuiAsset,
     type PollJobResult,
 } from "../../comfyui";
+import { getWorkflowForModelProfile } from "../../comfyui-default-workflows";
+import { dispatchComfyuiModelWorkflow } from "../../models";
+import type { WorkflowModelProfile } from "../../models/types";
 import { TaskExecutionError } from "../errors";
 import type {
     TaskArtifact,
@@ -14,6 +20,8 @@ import type {
     TaskPollOptions,
     TaskQueryOptions,
     TaskSnapshot,
+    TaskSubmissionParams,
+    TaskSubmitOptions,
 } from "../types";
 
 /**
@@ -139,6 +147,122 @@ export function mapComfyErrorToTaskError(error: unknown, jobId: string): TaskExe
 
 export class ComfyuiTaskDriver implements TaskLifecycleDriver {
     readonly protocol = "comfyui";
+
+    async submitTask(
+        profile: WorkflowModelProfile,
+        params: TaskSubmissionParams,
+        channel: ModelChannel,
+        options?: TaskSubmitOptions,
+    ): Promise<{ jobId: string; initialSnapshot?: TaskSnapshot }> {
+        const baseUrl = channel.baseUrl;
+        const token = channel.apiKey;
+
+        if (options?.signal?.aborted) {
+            throw new TaskExecutionError("任务已被中断取消", "cancelled");
+        }
+
+        if (profile.protocol !== "comfyui") {
+            throw new TaskExecutionError(`不支持的协议类型: ${(profile as { protocol?: string }).protocol}`, "execution_failed");
+        }
+
+        try {
+            // 1. 获取工作流定义
+            const workflowItem = getWorkflowForModelProfile(profile.id);
+            if (!workflowItem?.json) {
+                throw new TaskExecutionError(`未找到模型 ${profile.name || profile.id} 对应的 ComfyUI 工作流`, "execution_failed");
+            }
+
+            // 2. 预处理并上传参考资源
+            const references = params.references || [];
+            let assetIds: string[] | undefined;
+            let videoAssetIds: string[] | undefined;
+            let audioAssetIds: string[] | undefined;
+            let maskAssetId: string | undefined;
+            let firstFrameAssetId: string | undefined;
+            let lastFrameAssetId: string | undefined;
+
+            if (references.length > 0) {
+                const uploadedResults = await Promise.all(
+                    references.map(async (ref, idx) => {
+                        const source = ref.dataUrl || ref.url;
+                        if (!source) return { ref, assetId: "" };
+                        const filename = ref.name || `ref_${ref.type}_${idx + 1}.png`;
+                        const assetId = await uploadComfyuiAsset(baseUrl, token, source, filename, options?.signal);
+                        return { ref, assetId };
+                    }),
+                );
+
+                const imageAssets: string[] = [];
+                const videoAssets: string[] = [];
+                const audioAssets: string[] = [];
+
+                for (const item of uploadedResults) {
+                    if (!item.assetId) continue;
+                    if (item.ref.type === "image") imageAssets.push(item.assetId);
+                    else if (item.ref.type === "video") videoAssets.push(item.assetId);
+                    else if (item.ref.type === "audio") audioAssets.push(item.assetId);
+                    else if (item.ref.type === "mask") maskAssetId = item.assetId;
+                }
+
+                if (profile.category === "frameVideo") {
+                    firstFrameAssetId = imageAssets[0];
+                    lastFrameAssetId = imageAssets[1];
+                } else if (profile.category === "inpaint") {
+                    assetIds = imageAssets;
+                } else {
+                    assetIds = imageAssets.length > 0 ? imageAssets : undefined;
+                }
+
+                videoAssetIds = videoAssets.length > 0 ? videoAssets : undefined;
+                audioAssetIds = audioAssets.length > 0 ? audioAssets : undefined;
+            }
+
+            // 3. 计算 Seed
+            const seed = params.seed !== undefined ? params.seed : generateRandomSeed();
+
+            // 4. 解析尺寸
+            const width = params.size?.width;
+            const height = params.size?.height;
+
+            // 5. 调用模型专属工作流插槽绑定
+            const boundWorkflow = dispatchComfyuiModelWorkflow(profile, workflowItem.json as Record<string, unknown>, {
+                prompt: params.prompt,
+                width,
+                height,
+                seed,
+                duration: params.duration,
+                step: typeof params.customParams?.steps === "number" ? params.customParams.steps : profile.steps,
+                assetIds,
+                videoAssetIds,
+                audioAssetIds,
+                maskAssetId,
+                firstFrameAssetId,
+                lastFrameAssetId,
+            });
+
+            // 6. 提交至 ComfyUI /prompt
+            if (options?.signal?.aborted) {
+                throw new TaskExecutionError("任务已被中断取消", "cancelled");
+            }
+
+            const jobId = await submitJob(boundWorkflow as any, baseUrl, token);
+
+            const initialSnapshot: TaskSnapshot = {
+                jobId,
+                phase: "pending",
+                queuePosition: 1,
+            };
+
+            options?.onProgress?.(initialSnapshot);
+
+            return {
+                jobId,
+                initialSnapshot,
+            };
+        } catch (err) {
+            throw mapComfyErrorToTaskError(err, "");
+        }
+    }
 
     async queryStatus(
         jobId: string,
