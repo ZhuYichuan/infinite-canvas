@@ -15,6 +15,7 @@ import type { CanvasResourceReference } from "@/lib/canvas/canvas-resource-refer
 import { CanvasVideoPlayer } from "./canvas-video-player";
 import { useTranslation } from "react-i18next";
 import { formatNodeLoadingText, formatProgressCaption } from "@/lib/canvas/canvas-generation-helpers";
+import { useTaskStatus } from "@/stores/canvas/use-task-store";
 import { CanvasGenerationError } from "./canvas-generation-error";
 
 type ResizeCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -645,11 +646,23 @@ function GenerationProgress({ theme, pct, caption }: { theme: NodeContentRendere
 }
 
 function LoadingContent({ theme, node }: Pick<NodeContentRendererProps, "theme"> & { node?: CanvasNodeData }) {
-    const loadingText = formatNodeLoadingText(node?.metadata);
+    const taskStatus = useTaskStatus(node?.id || "");
+    const effectiveMeta = taskStatus
+        ? {
+              ...node?.metadata,
+              progressPct: taskStatus.progressPct ?? node?.metadata?.progressPct,
+              queuePosition: taskStatus.queuePosition ?? node?.metadata?.queuePosition,
+              networkRetryText: taskStatus.networkRetry?.message ?? node?.metadata?.networkRetryText,
+              progressNodeClassType: taskStatus.progressNode?.classType ?? node?.metadata?.progressNodeClassType,
+              progressNodeStep: taskStatus.progressNode?.step ?? node?.metadata?.progressNodeStep,
+              progressNodeSteps: taskStatus.progressNode?.steps ?? node?.metadata?.progressNodeSteps,
+          }
+        : node?.metadata;
+    const loadingText = formatNodeLoadingText(effectiveMeta);
     return (
         <div className="flex h-full w-full flex-col items-center justify-center gap-3" style={{ color: theme.node.activeStroke }}>
             <div className="size-10 animate-spin rounded-full border-2" style={{ borderColor: theme.node.stroke, borderTopColor: theme.node.activeStroke }} />
-            <GenerationProgress theme={theme} pct={node?.metadata?.progressPct} caption={formatProgressCaption(node?.metadata)} />
+            <GenerationProgress theme={theme} pct={effectiveMeta?.progressPct} caption={formatProgressCaption(effectiveMeta)} />
             <span className="text-[10px] tracking-[0.2em]">{loadingText}</span>
         </div>
     );

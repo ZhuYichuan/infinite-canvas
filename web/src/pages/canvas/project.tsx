@@ -6,6 +6,7 @@ import { saveAs } from "file-saver";
 import { useTranslation } from "react-i18next";
 
 import { requestEdit, requestGeneration, requestImageQuestion } from "@/services/api/image";
+import { taskEngine } from "@/services/api/task";
 import { generateRandomSeed, validateVideoToolInputs } from "@/services/api/comfyui";
 import { requestAudioGeneration, storeGeneratedAudio } from "@/services/api/audio";
 import { requestVideoGeneration, storeGeneratedVideo } from "@/services/api/video";
@@ -485,7 +486,11 @@ function InfiniteCanvasPage() {
             next.delete(runningId);
             return next;
         });
-        if (!affectedNodeIds.size) return;
+        if (!affectedNodeIds.size) {
+            void taskEngine.cancelTaskByNodeId(runningId, resolveModelChannel(effectiveConfig));
+            return;
+        }
+        void taskEngine.cancelTaskByNodeId(runningId, resolveModelChannel(effectiveConfig));
         setNodes((prev) =>
             prev.map((node) => {
                 if (!affectedNodeIds.has(node.id)) return node;
