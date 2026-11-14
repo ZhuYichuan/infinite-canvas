@@ -22,13 +22,19 @@ _Avoid_: Node Selector, Add Node Popup, Double Click Menu
 
 ## Task Lifecycle & Execution
 
-**Generation Settlement**:
-The outcome of one canvas generation attempt across its result Node Card, its image or text candidates, and its originating configuration. Completed resources remain available when other candidates or a later attempt fail.
-_Avoid_: Node finalization, batch completion, generation cleanup
+**TaskEngine**:
+The deep coordinator module managing the full task lifecycle across validation, driver dispatching, status streaming, cancellation, and artifact settlement. Callers submit semantic parameters and subscribe to status without exposing protocol-specific details.
+_Avoid_: TaskManager, JobScheduler, DispatchService
 
 **TaskLifecycleDriver**:
-The provider-specific adapter at the task lifecycle seam responsible for querying, polling, and aborting tasks on a specific backend protocol (e.g. ComfyUI, external HTTP, in-memory test driver).
+The provider-specific adapter at the task lifecycle seam responsible for submitting, querying, polling, and aborting tasks on a specific backend protocol (e.g. ComfyUI, external HTTP, in-memory test driver).
 _Avoid_: TaskPoller, JobHandler, BackendService
+
+**TaskSubmissionParams**:
+The universal domain value object describing semantic generation inputs (prompt, dimensions, seed, duration, multi-modal references, custom parameters) independent of transport or backend protocol payload structures.
+_Avoid_: SubmitPayload, JobRequest, GenerationParams
+
+**Generation Settlement**:
 
 **TaskSnapshot**:
 The universal domain value object describing the point-in-time lifecycle status of a task across all backend providers (phase, queue position, progress, error, artifacts).
