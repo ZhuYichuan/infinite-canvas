@@ -271,14 +271,15 @@ export class TaskEngine {
             }
         }
 
-        const current = useTaskStore.getState().getTaskSnapshot(taskId);
-        if (current) {
-            useTaskStore.getState().setTaskSnapshot(taskId, {
-                ...current,
-                phase: "cancelled",
-                error: "任务已被中断取消",
-            });
-        }
+        const record = useTaskStore.getState().getTaskRecord(taskId);
+        const current = useTaskStore.getState().getTaskSnapshot(taskId) || record?.snapshot;
+        const nodeId = record?.nodeId;
+        useTaskStore.getState().setTaskSnapshot(taskId, {
+            ...(current || { jobId: taskId }),
+            jobId: taskId,
+            phase: "cancelled",
+            error: "任务已被中断取消",
+        }, nodeId);
     }
 
     /**
@@ -310,9 +311,24 @@ export class TaskEngine {
      * 批量取消所有活跃任务
      */
     async cancelAllTasks(channel: ModelChannel): Promise<void> {
-        const activeIds = Array.from(this.activeControllers.keys());
+        // 1. 中断所有内存中的活跃 Controller
+        for (const controller of this.activeControllers.values()) {
+            controller.abort();
+        }
+        this.activeControllers.clear();
+
+        // 2. 收集所有未决任务 (包括持久化恢复的与在途的)
+        const records = Object.values(useTaskStore.getState().taskRecords);
+        const unsettledIds = new Set<string>();
+        for (const rec of records) {
+            if (rec.snapshot?.phase === "pending" || rec.snapshot?.phase === "running") {
+                unsettledIds.add(rec.taskId);
+            }
+        }
+
+        // 3. 对每个未决任务调用 cancelTask 并在 store 中标记为 cancelled
         await Promise.allSettled(
-            activeIds.map((taskId) => this.cancelTask(taskId, channel)),
+            Array.from(unsettledIds).map((taskId) => this.cancelTask(taskId, channel)),
         );
     }
 

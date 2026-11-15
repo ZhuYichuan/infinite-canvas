@@ -1268,6 +1268,13 @@ function InfiniteCanvasPage() {
                 if (isRunning || hasRequest || isTaskActive) {
                     stopGenerationByRunningId(id);
                 }
+                if (activeTaskId && isTaskActive) {
+                    useTaskStore.getState().setTaskSnapshot(activeTaskId, {
+                        ...(taskRecord?.snapshot || { jobId: activeTaskId }),
+                        phase: "cancelled",
+                        error: "节点已被删除，任务中断",
+                    }, id);
+                }
                 useTaskStore.getState().clearNodeTask(id);
             });
             setNodes((prev) => {

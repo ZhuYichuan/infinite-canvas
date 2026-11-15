@@ -109,6 +109,7 @@ export interface TaskStoreState {
     removeTask: (taskId: string) => void;
     clearNodeTask: (nodeId: string) => void;
     clearCompletedTasks: () => void;
+    clearAllTasks: () => void;
     getTaskSnapshot: (taskId: string) => TaskSnapshot | undefined;
     getTaskByNodeId: (nodeId: string) => TaskSnapshot | undefined;
     getTaskRecord: (taskId: string) => TaskItemRecord | undefined;
@@ -128,11 +129,16 @@ export const useTaskStore = create<TaskStoreState>()(
 
     setTaskSnapshot: (taskId, snapshot, nodeId) =>
         set((state) => {
-            const nextActive = { ...state.activeTasks, [taskId]: snapshot };
+            const isSettled = isTerminalPhase(snapshot.phase);
+            const nextActive = { ...state.activeTasks };
+            if (isSettled) {
+                delete nextActive[taskId];
+            } else {
+                nextActive[taskId] = snapshot;
+            }
             const nextMap = nodeId ? { ...state.nodeTaskMap, [nodeId]: taskId } : state.nodeTaskMap;
 
             const existingRecord = state.taskRecords[taskId];
-            const isSettled = isTerminalPhase(snapshot.phase);
             const nextRecord: TaskItemRecord = existingRecord
                 ? {
                       ...existingRecord,
@@ -207,20 +213,31 @@ export const useTaskStore = create<TaskStoreState>()(
     clearCompletedTasks: () =>
         set((state) => {
             const nextRecords: Record<string, TaskItemRecord> = {};
+            const nextActive: Record<string, TaskSnapshot> = {};
             for (const [id, rec] of Object.entries(state.taskRecords)) {
                 const phase = rec.snapshot?.phase;
                 if (phase === "pending" || phase === "running") {
                     nextRecords[id] = rec;
+                    if (state.activeTasks[id]) {
+                        nextActive[id] = state.activeTasks[id];
+                    }
                 }
             }
-            return { taskRecords: nextRecords };
+            return { taskRecords: nextRecords, activeTasks: nextActive };
         }),
 
-    getTaskSnapshot: (taskId) => get().activeTasks[taskId],
+    clearAllTasks: () =>
+        set(() => ({
+            activeTasks: {},
+            nodeTaskMap: {},
+            taskRecords: {},
+        })),
+
+    getTaskSnapshot: (taskId) => get().activeTasks[taskId] || get().taskRecords[taskId]?.snapshot,
 
     getTaskByNodeId: (nodeId) => {
         const taskId = get().nodeTaskMap[nodeId];
-        return taskId ? get().activeTasks[taskId] : undefined;
+        return taskId ? get().getTaskSnapshot(taskId) : undefined;
     },
 
     getTaskRecord: (taskId) => get().taskRecords[taskId],

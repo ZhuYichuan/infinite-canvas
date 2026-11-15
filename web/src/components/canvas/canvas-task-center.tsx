@@ -115,17 +115,21 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
         });
     };
 
-    // 触发按钮标题与文案
+    // 触发按钮标题与文案：仅当存在真实在途活跃任务时才显示数量徽标，避免终态失败历史误导为进行中任务
     const buttonText = summary.activeCount > 0
         ? summary.pendingCount > 0
             ? t("canvas.taskCenter.buttonWithPending", {
                   running: summary.runningCount,
                   pending: summary.pendingCount,
               })
-            : t("canvas.taskCenter.buttonActive", { count: summary.runningCount })
+            : t("canvas.taskCenter.buttonActive", { count: summary.activeCount })
+        : t("canvas.taskCenter.buttonText");
+
+    const buttonTooltip = summary.activeCount > 0
+        ? t("canvas.taskCenter.buttonTitle")
         : summary.hasError
-          ? `${t("canvas.taskCenter.buttonText")} (${summary.errorCount})`
-          : t("canvas.taskCenter.buttonText");
+          ? `${t("canvas.taskCenter.buttonTitle")} (${summary.errorCount} 个失败记录)`
+          : t("canvas.taskCenter.buttonTitle");
 
     const renderTaskCard = (item: TaskItemRecord) => {
         const { snapshot } = item;
@@ -329,7 +333,7 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
                 </div>
 
                 <div className="flex items-center gap-1">
-                    {activeTab === "active" && summary.activeCount > 0 ? (
+                    {summary.activeCount > 0 ? (
                         <Button
                             size="small"
                             type="text"
@@ -342,7 +346,7 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
                         </Button>
                     ) : null}
 
-                    {activeTab === "completed" && completedList.length > 0 ? (
+                    {completedList.length > 0 ? (
                         <Button
                             size="small"
                             type="text"
@@ -406,12 +410,24 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
         </div>
     );
 
+    const handleOpenChange = (open: boolean) => {
+        setPopoverOpen(open);
+        if (open) {
+            // 如果进行中为空但历史已完成/错误有记录，自动切到已完成 tab 让用户一目了然
+            if (summary.activeCount === 0 && completedList.length > 0) {
+                setActiveTab("completed");
+            } else if (summary.activeCount > 0) {
+                setActiveTab("active");
+            }
+        }
+    };
+
     return (
         <Popover
             content={popoverContent}
             trigger={["click"]}
             open={popoverOpen}
-            onOpenChange={setPopoverOpen}
+            onOpenChange={handleOpenChange}
             placement="bottomRight"
             arrow={false}
         >
@@ -419,7 +435,7 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
                 type="button"
                 className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
                 style={{ color: theme.node.text }}
-                title={t("canvas.taskCenter.buttonTitle")}
+                title={buttonTooltip}
             >
                 {/* 动态状态指示灯 */}
                 <span className="relative flex size-2 shrink-0">

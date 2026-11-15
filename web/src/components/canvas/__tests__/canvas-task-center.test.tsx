@@ -24,7 +24,7 @@ vi.mock("react-i18next", async (importOriginal) => ({
 }));
 
 vi.mock("antd", () => ({
-    Button: ({ children, onClick }: any) => React.createElement("button", { onClick }, children),
+    Button: ({ children, onClick, className }: any) => React.createElement("button", { onClick, className }, children),
     Modal: { confirm: vi.fn() },
     Progress: () => React.createElement("div", { "data-testid": "progress" }),
     Tooltip: ({ children }: any) => children,
@@ -148,5 +148,59 @@ describe("CanvasTaskCenter", () => {
         });
 
         expect(onCancelTask).toHaveBeenCalledWith("node-cancel-99");
+    });
+
+    it("renders idle text '任务' (never '任务 (8)') when only error/completed tasks exist", async () => {
+        // Record 8 error tasks from past failed generations
+        for (let i = 1; i <= 8; i++) {
+            useTaskStore.getState().recordTask({
+                taskId: `job-failed-${i}`,
+                nodeId: `node-err-${i}`,
+                nodeTitle: `image-failed-${i}`,
+                createdAt: 1000 + i,
+                snapshot: {
+                    jobId: `job-failed-${i}`,
+                    phase: "error",
+                    error: "Failed to fetch ComfyUI: 404",
+                },
+            });
+        }
+
+        await act(async () => {
+            root.render(<CanvasTaskCenter />);
+        });
+
+        // The button text must be "任务", NOT "任务 (8)"
+        const button = container.querySelector("button");
+        expect(button?.textContent).toBe("任务");
+        // And the red status indicator is rendered
+        const redDot = container.querySelector(".bg-red-500");
+        expect(redDot).not.toBeNull();
+    });
+
+    it("clears completed/error tasks when clear button is clicked", async () => {
+        useTaskStore.getState().recordTask({
+            taskId: "job-failed-1",
+            nodeId: "node-1",
+            createdAt: 1000,
+            snapshot: {
+                jobId: "job-failed-1",
+                phase: "error",
+                error: "some error",
+            },
+        });
+
+        await act(async () => {
+            root.render(<CanvasTaskCenter />);
+        });
+
+        const clearBtn = container.querySelector("button.opacity-70");
+        expect(clearBtn).not.toBeNull();
+
+        await act(async () => {
+            clearBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        });
+
+        expect(Object.keys(useTaskStore.getState().taskRecords).length).toBe(0);
     });
 });
