@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { createModelChannel, useConfigStore } from "@/stores/use-config-store";
 import { usePromptSourceScheduler } from "@/hooks/use-prompt-source-scheduler";
 import { useComfyuiMixedContentListener } from "@/hooks/use-comfyui-mixed-content-listener";
+import { taskDaemon } from "@/services/api/task/daemon";
 
 export function ClientRootInit({ children }: { children: ReactNode }) {
     const { message } = App.useApp();
@@ -17,6 +18,13 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
 
     usePromptSourceScheduler();
     useComfyuiMixedContentListener();
+
+    useEffect(() => {
+        taskDaemon.start();
+        return () => {
+            taskDaemon.stop();
+        };
+    }, []);
 
     useEffect(() => {
         if (handledConfigParams.current) return;
