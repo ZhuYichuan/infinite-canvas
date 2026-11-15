@@ -35,6 +35,8 @@ The universal domain value object describing semantic generation inputs (prompt,
 _Avoid_: SubmitPayload, JobRequest, GenerationParams
 
 **Generation Settlement**:
+The outcome of one canvas generation attempt across its result Node Card, its image or text candidates, and its originating configuration. Completed resources remain available when other candidates or a later attempt fail.
+_Avoid_: Node finalization, batch completion, generation cleanup
 
 **TaskSnapshot**:
 The universal domain value object describing the point-in-time lifecycle status of a task across all backend providers (phase, queue position, progress, error, artifacts).

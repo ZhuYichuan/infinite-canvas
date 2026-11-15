@@ -2,6 +2,7 @@
 
 ## Unreleased
 
++ [优化] 抽象统一的 TaskEngine 任务调度引擎与 TaskLifecycleDriver 接缝：解耦运行态任务高频进度与画布节点持久化数据，基于模型 DSL 规范提供前置 Fail-loud 参数校验、统一生命周期轮询与无感恢复能力。
 + [文档] 部署手册新增「发布附件 `dist.zip`」约定：每次发版将构建产物打包为 `dist.zip` 并上传至对应 GitHub Release 的 Assets（含命令、校验与补传方式）。
 
 ## v0.25.1 - 2026-11-13

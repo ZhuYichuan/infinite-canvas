@@ -486,11 +486,10 @@ function InfiniteCanvasPage() {
             next.delete(runningId);
             return next;
         });
+        void taskEngine.cancelTaskByNodeId(runningId, resolveModelChannel(effectiveConfig));
         if (!affectedNodeIds.size) {
-            void taskEngine.cancelTaskByNodeId(runningId, resolveModelChannel(effectiveConfig));
             return;
         }
-        void taskEngine.cancelTaskByNodeId(runningId, resolveModelChannel(effectiveConfig));
         setNodes((prev) =>
             prev.map((node) => {
                 if (!affectedNodeIds.has(node.id)) return node;

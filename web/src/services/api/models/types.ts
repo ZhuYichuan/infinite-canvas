@@ -90,6 +90,9 @@ export interface ComfyuiModelProfile extends BaseModelProfile {
     slotMapping: Record<string, string>;
 }
 
+/**
+ * 驱动扩展协议描述符 (预留本地/私有 REST 推理协议适配接口，禁止引入外部商业闭源模型)
+ */
 export interface RestApiModelProfile extends BaseModelProfile {
     protocol: "http_rest";
     endpoint: string;

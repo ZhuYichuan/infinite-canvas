@@ -13,7 +13,7 @@ describe("TaskEngine", () => {
         name: "Mock Channel",
         baseUrl: "http://127.0.0.1:8188",
         apiKey: "",
-        apiFormat: "mock",
+        apiFormat: "comfyui",
         models: [],
     };
 
@@ -160,5 +160,78 @@ describe("TaskEngine", () => {
 
         const snapshot = useTaskStore.getState().getTaskByNodeId("node-3");
         expect(snapshot?.phase).toBe("cancelled");
+    });
+
+    it("throws Fail-loud when prompt exceeds promptMaxChars", async () => {
+        const profileWithLimit: ComfyuiModelProfile = {
+            ...mockProfile,
+            capabilityConfig: {
+                ...mockProfile.capabilityConfig,
+                references: { promptMaxChars: 10 },
+            },
+        };
+
+        await expect(
+            taskEngine.submitTask({
+                nodeId: "node-prompt-limit",
+                profile: profileWithLimit,
+                params: { prompt: "This prompt is definitely longer than ten chars" },
+                channel: mockChannel,
+            }),
+        ).rejects.toThrow("提示词长度");
+
+        expect(inMemoryDriver.submitTask).not.toHaveBeenCalled();
+    });
+
+    it("does not count mask as image against maxImages", async () => {
+        const paramsWithMask: TaskSubmissionParams = {
+            prompt: "test mask",
+            references: [
+                { id: "img-1", type: "image" },
+                { id: "img-2", type: "image" },
+                { id: "mask-1", type: "mask" }, // Should not exceed maxImages: 2
+            ],
+        };
+
+        const result = await taskEngine.submitTask({
+            nodeId: "node-mask-test",
+            profile: mockProfile,
+            params: paramsWithMask,
+            channel: mockChannel,
+        });
+
+        expect(result.jobId).toBe("job-mem-1");
+        expect(inMemoryDriver.submitTask).toHaveBeenCalled();
+    });
+
+    it("supports retryTask delegating to submitTask", async () => {
+        const result = await taskEngine.retryTask({
+            nodeId: "node-retry",
+            profile: mockProfile,
+            params: { prompt: "retrying prompt" },
+            channel: mockChannel,
+        });
+
+        expect(result.jobId).toBe("job-mem-1");
+        expect(result.phase).toBe("success");
+    });
+
+    it("supports resumeTasks for batch task resumption", async () => {
+        const results = await taskEngine.resumeTasks([
+            {
+                jobId: "job-1",
+                nodeId: "node-batch-1",
+                channel: mockChannel,
+            },
+            {
+                jobId: "job-2",
+                nodeId: "node-batch-2",
+                channel: mockChannel,
+            },
+        ]);
+
+        expect(results).toHaveLength(2);
+        expect(results[0].jobId).toBe("job-1");
+        expect(results[1].jobId).toBe("job-2");
     });
 });

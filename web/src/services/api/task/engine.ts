@@ -22,7 +22,6 @@ export interface SubmitTaskRequest {
 
 export class TaskEngine {
     private activeControllers = new Map<string, AbortController>();
-    private nodeToTaskId = new Map<string, string>();
 
     /**
      * 提交新任务至调度引擎
@@ -32,9 +31,17 @@ export class TaskEngine {
 
         // 1. 模型 DSL 约束前置强校验 (Fail-loud)
         const references = params.references || [];
-        const imageCount = references.filter((r) => r.type === "image" || r.type === "mask").length;
+        const imageCount = references.filter((r) => r.type === "image").length;
         const videoCount = references.filter((r) => r.type === "video").length;
         const audioCount = references.filter((r) => r.type === "audio").length;
+
+        const promptLimit = profile.capabilityConfig?.references?.promptMaxChars;
+        if (promptLimit && params.prompt && params.prompt.length > promptLimit) {
+            throw new TaskExecutionError(
+                `提示词长度 (${params.prompt.length}) 超出模型上限 (${promptLimit})`,
+                "execution_failed",
+            );
+        }
 
         validateModelExecution(profile, {
             imagesCount: imageCount,
@@ -72,7 +79,6 @@ export class TaskEngine {
 
             jobId = submitResult.jobId;
             this.activeControllers.set(jobId, controller);
-            this.nodeToTaskId.set(nodeId, jobId);
 
             // 更新初始状态
             const initialSnapshot: TaskSnapshot = submitResult.initialSnapshot || {
@@ -121,16 +127,23 @@ export class TaskEngine {
     }
 
     /**
+     * 重试任务
+     */
+    async retryTask(req: SubmitTaskRequest): Promise<TaskSnapshot> {
+        return this.submitTask(req);
+    }
+
+    /**
      * 取消指定任务
      */
-    async cancelTask(taskId: string, channel: ModelChannel): Promise<void> {
+    async cancelTask(taskId: string, channel: ModelChannel, protocol?: string): Promise<void> {
         const controller = this.activeControllers.get(taskId);
         if (controller) {
             controller.abort();
             this.activeControllers.delete(taskId);
         }
 
-        const driver = getTaskDriver();
+        const driver = getTaskDriver(protocol || channel.apiFormat);
         if (driver?.cancel) {
             try {
                 await driver.cancel(taskId, channel);
@@ -152,11 +165,20 @@ export class TaskEngine {
     /**
      * 通过节点标识取消对应任务
      */
-    async cancelTaskByNodeId(nodeId: string, channel: ModelChannel): Promise<void> {
-        const taskId = this.nodeToTaskId.get(nodeId) || useTaskStore.getState().nodeTaskMap[nodeId];
+    async cancelTaskByNodeId(nodeId: string, channel: ModelChannel, protocol?: string): Promise<void> {
+        const taskId = useTaskStore.getState().nodeTaskMap[nodeId];
         if (taskId) {
-            await this.cancelTask(taskId, channel);
+            await this.cancelTask(taskId, channel, protocol);
         }
+    }
+
+    /**
+     * 批量接续恢复一组任务
+     */
+    async resumeTasks(items: Array<{ jobId: string; nodeId: string; channel: ModelChannel; options?: TaskPollOptions }>): Promise<TaskSnapshot[]> {
+        return Promise.all(
+            items.map((item) => this.resumeTask(item.jobId, item.nodeId, item.channel, item.options)),
+        );
     }
 
     /**

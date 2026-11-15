@@ -186,7 +186,8 @@ export class ComfyuiTaskDriver implements TaskLifecycleDriver {
                     references.map(async (ref, idx) => {
                         const source = ref.dataUrl || ref.url;
                         if (!source) return { ref, assetId: "" };
-                        const filename = ref.name || `ref_${ref.type}_${idx + 1}.png`;
+                        const ext = ref.type === "video" ? "mp4" : ref.type === "audio" ? "mp3" : "png";
+                        const filename = ref.name || `ref_${ref.type}_${idx + 1}.${ext}`;
                         const assetId = await uploadComfyuiAsset(baseUrl, token, source, filename, options?.signal);
                         return { ref, assetId };
                     }),
@@ -230,6 +231,7 @@ export class ComfyuiTaskDriver implements TaskLifecycleDriver {
                 width,
                 height,
                 seed,
+                count: params.count,
                 duration: params.duration,
                 step: typeof params.customParams?.steps === "number" ? params.customParams.steps : profile.steps,
                 assetIds,

@@ -357,6 +357,7 @@ export interface DispatchedWorkflowParams {
     seed?: number;
     step?: number;
     steps?: number;
+    count?: number;
     assetIds?: string[];
     videoAssetIds?: string[];
     audioAssetIds?: string[];
@@ -444,6 +445,13 @@ export function dispatchComfyuiModelWorkflow(
             if ("seed" in node.inputs) node.inputs.seed = params.seed;
             else if ("noise_seed" in node.inputs) node.inputs.noise_seed = params.seed;
             else if ("value" in node.inputs) node.inputs.value = params.seed;
+        }
+
+        // 批量数量插槽绑定 (batch_size / count)
+        if ((title === "batch_size" || title === "batch" || title === "count") && params.count !== undefined) {
+            if ("value" in node.inputs) node.inputs.value = params.count;
+            else if ("batch_size" in node.inputs) node.inputs.batch_size = params.count;
+            else if ("Number" in node.inputs) node.inputs.Number = String(params.count);
         }
 
         // 采样步数插槽绑定 (严格匹配 _meta.title === "step")

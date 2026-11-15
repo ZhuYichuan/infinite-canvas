@@ -7,6 +7,12 @@ description: Implemented changes that still need manual verification
 
 The current release needs manual verification in these areas:
 
+- 抽象统一的 TaskEngine 任务引擎与 TaskLifecycleDriver 接缝验证：
+  - 任务高频进度与节点数据彻底解耦：在画布中提交图片/视频/文本/音频生成任务，观察任务执行期间节点卡片内部的进度与步骤展示，验证高频进度流经 `useTaskStore` 独立更新，不再频繁触发画布全局 `nodes` 状态的大面积重绘；
+  - 模型 DSL 前置校验（Fail-loud）：尝试对受限模型输入超出限制的参考数量（如超过最大图片数）或超长提示词，验证任务直接在前端触发清晰错误拦截与提示，不向后端发出无效请求；
+  - ComfyUI 驱动端到端生成与中断：在本地 ComfyUI 正常运行状态下，提交生成任务，验证任务状态从 `pending`、`running` 顺利推进至 `success` 并结算到节点；在生成进行中点击中断/取消按钮，验证任务能够及时取消且状态标记为 `cancelled`；
+  - 任务重试与恢复：模拟网络抖动或刷新页面，验证 `resumeTasks` 能够单次轻量探测远端任务状态并无缝接续长轮询，已完成的任务直接恢复结算产物。
+
 - 画布多节点交互性能优化（缩放防回退顿挫、GPU直驱、Node/Connection Memo 隔离与拖拽调度合并）验证：
   - 缩放单调性与跟手平滑度：在画布上创建或加载大量节点（30~100 个节点）及几十条连线，使用鼠标滚轮或触控板高频连续缩放，确认缩放方向平滑单调递进，彻底消除“前进两步后退一步”的画面抽搐与顿挫感；
   - 连线路径与背景重绘隔离：缩放过程中观察全量连线（ConnectionPath）与背景网格，确认连线贝塞尔路径由容器硬件 GPU 统一变换，不触发无意义组件重绘；
