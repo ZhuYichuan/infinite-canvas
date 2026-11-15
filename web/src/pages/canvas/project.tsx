@@ -1985,8 +1985,52 @@ function InfiniteCanvasPage() {
         [activeRoomId, broadcastCursor, finishNodeDrag, getConnectionDropTarget, screenToCanvas],
     );
 
+    const finishLaserCut = useCallback(
+        (clientX?: number, clientY?: number) => {
+            if (!laserCutLineRef.current) return;
+            const cut = laserCutLineRef.current;
+            laserCutLineRef.current = null;
+            setLaserCutLine(null);
+
+            let endPt = cut.end;
+            if (typeof clientX === "number" && typeof clientY === "number") {
+                endPt = screenToCanvas(clientX, clientY);
+            }
+            const dist = Math.hypot(endPt.x - cut.start.x, endPt.y - cut.start.y);
+            if (dist >= 8) {
+                const nodeMap = new Map(nodesRef.current.map((node) => [node.id, node]));
+                const toDeleteIds: string[] = [];
+                connectionsRef.current.forEach((conn) => {
+                    const fromNode = nodeMap.get(conn.fromNodeId);
+                    const toNode = nodeMap.get(conn.toNodeId);
+                    if (!fromNode || !toNode) return;
+                    const curve = getConnectionBezierCurve(fromNode, toNode);
+                    if (doesSegmentIntersectBezierCurve(cut.start, endPt, curve)) {
+                        toDeleteIds.push(conn.id);
+                    }
+                });
+                if (toDeleteIds.length > 0) {
+                    deleteConnections(toDeleteIds);
+                }
+            }
+        },
+        [deleteConnections, screenToCanvas],
+    );
+
     const handleGlobalPointerMove = useCallback(
         (event: PointerEvent) => {
+            if (laserCutLineRef.current) {
+                if (event.buttons === 0) {
+                    finishLaserCut(event.clientX, event.clientY);
+                    return;
+                }
+                const world = screenToCanvas(event.clientX, event.clientY);
+                const updated = { start: laserCutLineRef.current.start, end: world };
+                laserCutLineRef.current = updated;
+                setLaserCutLine(updated);
+                return;
+            }
+
             const currentSelection = selectionBoxRef.current;
             if (!currentSelection) return;
 
@@ -2015,12 +2059,13 @@ function InfiniteCanvasPage() {
             setSelectionBox(nextSelectionBox);
             setSelectedNodeIds(nextSelected);
         },
-        [screenToCanvas],
+        [finishLaserCut, screenToCanvas],
     );
 
     const handleGlobalMouseUp = useCallback(
         (event: MouseEvent) => {
             finishNodeDrag(event.clientX, event.clientY);
+            finishLaserCut(event.clientX, event.clientY);
 
             selectionBoxRef.current = null;
             setSelectionBox(null);
@@ -2063,8 +2108,17 @@ function InfiniteCanvasPage() {
     );
 
     useEffect(() => {
-        const handlePointerUp = (event: PointerEvent) => finishNodeDrag(event.clientX, event.clientY);
-        const cancelNodeDrag = () => finishNodeDrag();
+        const handlePointerUp = (event: PointerEvent) => {
+            finishNodeDrag(event.clientX, event.clientY);
+            finishLaserCut(event.clientX, event.clientY);
+        };
+        const cancelNodeDrag = () => {
+            finishNodeDrag();
+            if (laserCutLineRef.current) {
+                laserCutLineRef.current = null;
+                setLaserCutLine(null);
+            }
+        };
         window.addEventListener("mousemove", handleGlobalMouseMove);
         window.addEventListener("mouseup", handleGlobalMouseUp);
         window.addEventListener("pointerup", handlePointerUp);
@@ -2079,7 +2133,7 @@ function InfiniteCanvasPage() {
             window.removeEventListener("blur", cancelNodeDrag);
             window.removeEventListener("pointermove", handleGlobalPointerMove);
         };
-    }, [finishNodeDrag, handleGlobalMouseMove, handleGlobalMouseUp, handleGlobalPointerMove]);
+    }, [finishLaserCut, finishNodeDrag, handleGlobalMouseMove, handleGlobalMouseUp, handleGlobalPointerMove]);
 
     const createImageFileNode = useCallback(async (file: File, position: Position) => {
         const image = await uploadImage(file);
@@ -5131,6 +5185,24 @@ function InfiniteCanvasPage() {
                                 mouseWorld={mouseWorld}
                                 target={connectionTargetNodeId ? nodeById.get(connectionTargetNodeId) : undefined}
                             />
+                        ) : null}
+                        {laserCutLine ? (
+                            <g style={{ pointerEvents: "none" }}>
+                                <line
+                                    x1={laserCutLine.start.x}
+                                    y1={laserCutLine.start.y}
+                                    x2={laserCutLine.end.x}
+                                    y2={laserCutLine.end.y}
+                                    stroke="#ef4444"
+                                    strokeWidth={2.5}
+                                    strokeDasharray="5,4"
+                                    style={{
+                                        filter: "drop-shadow(0 0 6px rgba(239, 68, 68, 0.85)) drop-shadow(0 0 12px rgba(239, 68, 68, 0.45))",
+                                    }}
+                                />
+                                <circle cx={laserCutLine.start.x} cy={laserCutLine.start.y} r={3.5} fill="#ef4444" />
+                                <circle cx={laserCutLine.end.x} cy={laserCutLine.end.y} r={3.5} fill="#ef4444" />
+                            </g>
                         ) : null}
                         <CanvasAlignmentGuides guides={alignmentGuides} viewportScale={viewport.k} />
                     </svg>

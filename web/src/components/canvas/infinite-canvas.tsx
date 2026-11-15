@@ -37,6 +37,7 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
     const nextViewportRef = useRef<ViewportTransform | null>(null);
     const [isSpacePressed, setIsSpacePressed] = useState(false);
     const [isControlPressed, setIsControlPressed] = useState(false);
+    const [isAltPressed, setIsAltPressed] = useState(false);
     const [isPanning, setIsPanning] = useState(false);
 
     useEffect(() => {
@@ -69,6 +70,7 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Control") setIsControlPressed(true);
+            if (event.key === "Alt") setIsAltPressed(true);
             if (event.code !== "Space") return;
             const target = event.target instanceof Element ? event.target : null;
             if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement || target?.closest("[contenteditable='true']")) return;
@@ -83,11 +85,13 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
                 setIsSpacePressed(false);
             }
             if (event.key === "Control") setIsControlPressed(false);
+            if (event.key === "Alt") setIsAltPressed(false);
         };
 
         const handleBlur = () => {
             setIsSpacePressed(false);
             setIsControlPressed(false);
+            setIsAltPressed(false);
             panState.current.isPanning = false;
             setIsPanning(false);
             document.body.style.cursor = "";
@@ -232,7 +236,7 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
 
     const temporaryTool = isControlPressed || isSpacePressed;
     const activeTool = temporaryTool ? (tool === "select" ? "pan" : "select") : tool;
-    const cursor = isPanning ? "grabbing" : activeTool === "pan" ? "grab" : undefined;
+    const cursor = isPanning ? "grabbing" : isAltPressed ? "crosshair" : activeTool === "pan" ? "grab" : undefined;
 
     return (
         <div

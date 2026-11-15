@@ -1,4 +1,4 @@
-import { CanvasNodeType, type CanvasConnection, type CanvasNodeData, type ConnectionHandle } from "@/types/canvas";
+import { CanvasNodeType, type CanvasConnection, type CanvasNodeData, type ConnectionHandle, type Position } from "@/types/canvas";
 import { getModelProfile, imageQwen21Profile, textQwen35Profile, videoMinimaxH3OmniProfile } from "@/services/api/models";
 import { getGroupResourceNodes } from "@/lib/canvas/canvas-resource-references";
 import { getNodeDefinition } from "@/lib/canvas/node-registry";
@@ -108,6 +108,54 @@ export function findClosestPointOnCubicBezier(curve: CubicBezierCurve, point: Po
     }
 
     return getCubicBezierPoint(curve, (left + right) / 2);
+}
+
+export function getConnectionBezierCurve(from: CanvasNodeData, to: CanvasNodeData): CubicBezierCurve {
+    const startX = from.position.x + from.width + CANVAS_HANDLE_OFFSET;
+    const startY = from.position.y + from.height / 2;
+    const endX = to.position.x - CANVAS_HANDLE_OFFSET;
+    const endY = to.position.y + to.height / 2;
+    const dx = Math.abs(endX - startX);
+    const curvature = Math.max(dx * 0.5, 50);
+
+    return [
+        { x: startX, y: startY },
+        { x: startX + curvature, y: startY },
+        { x: endX - curvature, y: endY },
+        { x: endX, y: endY },
+    ];
+}
+
+export function doLineSegmentsIntersect(p1: Position, p2: Position, p3: Position, p4: Position): boolean {
+    const ccw = (a: Position, b: Position, c: Position) => (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
+    return ccw(p1, p3, p4) !== ccw(p2, p3, p4) && ccw(p1, p2, p3) !== ccw(p1, p2, p4);
+}
+
+export function doesSegmentIntersectBezierCurve(segStart: Position, segEnd: Position, curve: CubicBezierCurve, samples = 16): boolean {
+    const minSegX = Math.min(segStart.x, segEnd.x);
+    const maxSegX = Math.max(segStart.x, segEnd.x);
+    const minSegY = Math.min(segStart.y, segEnd.y);
+    const maxSegY = Math.max(segStart.y, segEnd.y);
+
+    const [p0, p1, p2, p3] = curve;
+    const minCurveX = Math.min(p0.x, p1.x, p2.x, p3.x);
+    const maxCurveX = Math.max(p0.x, p1.x, p2.x, p3.x);
+    const minCurveY = Math.min(p0.y, p1.y, p2.y, p3.y);
+    const maxCurveY = Math.max(p0.y, p1.y, p2.y, p3.y);
+
+    if (maxSegX < minCurveX || minSegX > maxCurveX || maxSegY < minCurveY || minSegY > maxCurveY) {
+        return false;
+    }
+
+    let prevPoint = getCubicBezierPoint(curve, 0);
+    for (let i = 1; i <= samples; i++) {
+        const currPoint = getCubicBezierPoint(curve, i / samples);
+        if (doLineSegmentsIntersect(segStart, segEnd, prevPoint, currPoint)) {
+            return true;
+        }
+        prevPoint = currPoint;
+    }
+    return false;
 }
 
 export function getConnectionTargetAnchor(node: CanvasNodeData, current: ConnectionHandle) {
