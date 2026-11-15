@@ -16,9 +16,9 @@ export type TaskPhase =
  * 多模态统一产物契约
  */
 export type TaskArtifact =
-    | { type: "image"; url: string; assetId?: string; width?: number; height?: number }
-    | { type: "video"; url: string; assetId?: string; duration?: number }
-    | { type: "audio"; url: string; assetId?: string; duration?: number }
+    | { type: "image"; url: string; assetId?: string; storageKey?: string; width?: number; height?: number }
+    | { type: "video"; url: string; assetId?: string; storageKey?: string; duration?: number }
+    | { type: "audio"; url: string; assetId?: string; storageKey?: string; duration?: number }
     | { type: "text"; text: string };
 
 /**

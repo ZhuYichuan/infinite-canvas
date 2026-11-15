@@ -385,4 +385,49 @@ describe("TaskEngine", () => {
         // 且任务记录依然保留在任务中心流水账中
         expect(useTaskStore.getState().getTaskRecord("job-cancel-test")).toBeDefined();
     });
+
+    it("autonomously persists settled image artifacts into storage and updates storageKey", async () => {
+        const customDriver: TaskLifecycleDriver = {
+            ...inMemoryDriver,
+            submitTask: vi.fn(async () => ({
+                jobId: "job-persist-test",
+                initialSnapshot: { jobId: "job-persist-test", phase: "pending" },
+            })),
+            poll: vi.fn(async (jobId) => ({
+                jobId,
+                phase: "success",
+                artifacts: [
+                    { type: "image", url: "http://127.0.0.1:8188/view?filename=test.png", width: 512, height: 512 },
+                ],
+            })),
+        };
+        registerTaskDriver("comfyui", customDriver);
+
+        // Mock fetch for image download
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = vi.fn(async () => ({
+            blob: async () => new Blob(["fake-image-bytes"], { type: "image/png" }),
+        })) as any;
+
+        try {
+            const finalSnapshot = await taskEngine.submitTask({
+                nodeId: "node-persist-target",
+                profile: mockProfile,
+                params: { prompt: "persist test" },
+                channel: mockChannel,
+            });
+
+            expect(finalSnapshot.phase).toBe("success");
+            expect(finalSnapshot.artifacts?.[0].type).toBe("image");
+            // 验证 storageKey 已生成并附加
+            expect(finalSnapshot.artifacts?.[0].storageKey).toMatch(/^image:/);
+            expect(finalSnapshot.artifacts?.[0].assetId).toBe(finalSnapshot.artifacts?.[0].storageKey);
+
+            // 验证 store 中的记录也同步更新了 storageKey
+            const stored = useTaskStore.getState().getTaskSnapshot("job-persist-test");
+            expect(stored?.artifacts?.[0].storageKey).toBe(finalSnapshot.artifacts?.[0].storageKey);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    });
 });

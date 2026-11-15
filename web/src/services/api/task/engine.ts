@@ -19,6 +19,8 @@ import type {
 } from "./types";
 import { useTaskStore } from "@/stores/canvas/use-task-store";
 import { resumeTask } from "./resume";
+import { uploadImage } from "@/services/image-storage";
+import { uploadMediaFile } from "@/services/file-storage";
 
 export interface SubmitNodeTaskParams {
     nodeId: string;
@@ -132,7 +134,7 @@ export class TaskEngine {
             });
 
             // 5. 挂载轮询与进度监听
-            const finalSnapshot = await driver.poll(jobId, channel, {
+            const polledSnapshot = await driver.poll(jobId, channel, {
                 signal: controller.signal,
                 onProgress: (snapshot) => {
                     useTaskStore.getState().setTaskSnapshot(jobId, snapshot, nodeId);
@@ -140,7 +142,10 @@ export class TaskEngine {
                 },
             });
 
-            // 6. 标记终态并更新 Store
+            // 6. 自动将远端生成产物落盘到本地存储 (IndexedDB)
+            const finalSnapshot = await this.persistSettledArtifacts(polledSnapshot);
+
+            // 7. 标记终态并更新 Store
             useTaskStore.getState().setTaskSnapshot(jobId, finalSnapshot, nodeId);
             return finalSnapshot;
         } catch (err) {
@@ -324,15 +329,60 @@ export class TaskEngine {
      * 接续刷新恢复指定任务
      */
     async resumeTask(jobId: string, nodeId: string, channel: ModelChannel, options?: TaskPollOptions): Promise<TaskSnapshot> {
-        const snapshot = await resumeTask(jobId, channel, {
+        const rawSnapshot = await resumeTask(jobId, channel, {
             ...options,
             onProgress: (snap) => {
                 useTaskStore.getState().setTaskSnapshot(jobId, snap, nodeId);
                 options?.onProgress?.(snap);
             },
         });
+        const snapshot = await this.persistSettledArtifacts(rawSnapshot);
         useTaskStore.getState().setTaskSnapshot(jobId, snapshot, nodeId);
         return snapshot;
+    }
+
+    /**
+     * 自动将远端生成的二进制产物拉取并持久化至本地 IndexedDB
+     */
+    async persistSettledArtifacts(snapshot: TaskSnapshot): Promise<TaskSnapshot> {
+        if (snapshot.phase !== "success" || !snapshot.artifacts?.length) {
+            return snapshot;
+        }
+
+        const settledArtifacts = await Promise.all(
+            snapshot.artifacts.map(async (artifact) => {
+                try {
+                    if (artifact.type === "image" && artifact.url && !artifact.storageKey && !artifact.assetId) {
+                        const uploaded = await uploadImage(artifact.url);
+                        return {
+                            ...artifact,
+                            url: uploaded.url,
+                            assetId: uploaded.storageKey,
+                            storageKey: uploaded.storageKey,
+                            width: artifact.width || uploaded.width,
+                            height: artifact.height || uploaded.height,
+                        };
+                    }
+                    if ((artifact.type === "video" || artifact.type === "audio") && artifact.url && !artifact.storageKey && !artifact.assetId) {
+                        const uploaded = await uploadMediaFile(artifact.url, artifact.type);
+                        return {
+                            ...artifact,
+                            url: uploaded.url,
+                            assetId: uploaded.storageKey,
+                            storageKey: uploaded.storageKey,
+                        };
+                    }
+                } catch (err) {
+                    // Fall back to original artifact if upload fails (e.g. offline test environment)
+                }
+                return artifact;
+            }),
+        );
+
+        return {
+            ...snapshot,
+            artifacts: settledArtifacts,
+        };
     }
 }
 
