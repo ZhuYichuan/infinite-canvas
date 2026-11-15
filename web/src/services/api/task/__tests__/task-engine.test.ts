@@ -335,4 +335,54 @@ describe("TaskEngine", () => {
         expect(record?.nodeId).toBe("node-canvas-1");
         expect(record?.nodeTitle).toBe("Image 1");
     });
+
+    it("cancels task and cleans up bindings properly when cancelTaskByNodeId is called", async () => {
+        const cancelFn = vi.fn(async () => {});
+        const driverWithCancel: TaskLifecycleDriver = {
+            ...inMemoryDriver,
+            submitTask: vi.fn(async () => ({
+                jobId: "job-cancel-test",
+                initialSnapshot: { jobId: "job-cancel-test", phase: "running" },
+            })),
+            poll: vi.fn((jobId, channel, options) => {
+                return new Promise((_, reject) => {
+                    options?.signal?.addEventListener("abort", () => {
+                        reject(new TaskExecutionError("任务已被中断取消", "cancelled", { jobId }));
+                    });
+                });
+            }),
+            cancel: cancelFn,
+        };
+        registerTaskDriver("comfyui", driverWithCancel);
+
+        const taskPromise = taskEngine.submitTask({
+            nodeId: "node-cancel-target",
+            profile: mockProfile,
+            params: { prompt: "testing cancel by node id" },
+            channel: mockChannel,
+        });
+
+        await new Promise((r) => setTimeout(r, 10));
+
+        // 验证 nodeTaskMap 记录了真实 jobId
+        expect(useTaskStore.getState().nodeTaskMap["node-cancel-target"]).toBe("job-cancel-test");
+
+        // 调用 cancelTaskByNodeId
+        await taskEngine.cancelTaskByNodeId("node-cancel-target", mockChannel);
+
+        await Promise.allSettled([taskPromise]);
+
+        // 验证驱动的 cancel 被真实调用
+        expect(cancelFn).toHaveBeenCalledWith("job-cancel-test", mockChannel);
+
+        // 验证任务中心快照变为 cancelled
+        const snap = useTaskStore.getState().getTaskSnapshot("job-cancel-test");
+        expect(snap?.phase).toBe("cancelled");
+
+        // 验证节点清理时 clearNodeTask 解绑
+        useTaskStore.getState().clearNodeTask("node-cancel-target");
+        expect(useTaskStore.getState().nodeTaskMap["node-cancel-target"]).toBeUndefined();
+        // 且任务记录依然保留在任务中心流水账中
+        expect(useTaskStore.getState().getTaskRecord("job-cancel-test")).toBeDefined();
+    });
 });

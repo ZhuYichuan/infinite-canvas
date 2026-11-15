@@ -515,8 +515,9 @@ function InfiniteCanvasPage() {
             next.delete(runningId);
             return next;
         });
-        useTaskStore.getState().setTaskSnapshot(runningId, {
-            jobId: runningId,
+        const existingTaskId = useTaskStore.getState().nodeTaskMap[runningId] || runningId;
+        useTaskStore.getState().setTaskSnapshot(existingTaskId, {
+            jobId: existingTaskId,
             phase: "cancelled",
             error: "任务已被中断取消",
         }, runningId);
@@ -1250,6 +1251,21 @@ function InfiniteCanvasPage() {
             if (isViewerRef.current) return;
             if (!ids.size) return;
             const allIds = new Set(ids);
+            allIds.forEach((id) => {
+                const isRunning = runningNodeIds.has(id);
+                const hasRequest = Array.from(generationRequestsRef.current.values()).some(
+                    (req) => req.runningNodeId === id || req.targetNodeId === id || req.originNodeId === id,
+                );
+                const activeTaskId = useTaskStore.getState().nodeTaskMap[id];
+                const taskRecord = activeTaskId ? useTaskStore.getState().taskRecords[activeTaskId] : undefined;
+                const phase = taskRecord?.snapshot?.phase;
+                const isTaskActive = phase === "pending" || phase === "running";
+
+                if (isRunning || hasRequest || isTaskActive) {
+                    stopGenerationByRunningId(id);
+                }
+                useTaskStore.getState().clearNodeTask(id);
+            });
             setNodes((prev) => {
                 const next = prev.filter((node) => !allIds.has(node.id));
                 return next.map((node) => {
@@ -1282,7 +1298,7 @@ function InfiniteCanvasPage() {
             setContextMenu((current) => (current?.type === "node" && allIds.has(current.nodeId) ? null : current));
             cleanupCanvasFiles({ projectId, nodes: nodesRef.current.filter((node) => !allIds.has(node.id)), chatSessions });
         },
-        [chatSessions, cleanupCanvasFiles, projectId],
+        [chatSessions, cleanupCanvasFiles, projectId, runningNodeIds, stopGenerationByRunningId],
     );
 
     const confirmDeleteNodes = useCallback((ids: Set<string>) => {
