@@ -3,6 +3,7 @@ import {
     useTaskStore,
     useTaskQueueSummary,
     useTaskQueueList,
+    TASK_STORE_KEY,
     type TaskItemRecord,
 } from "../use-task-store";
 import type { TaskSnapshot } from "@/services/api/task/types";
@@ -185,6 +186,11 @@ describe("useTaskStore", () => {
             const postClear = useTaskStore.getState().getQueueLists();
             expect(postClear.activeList).toHaveLength(1);
             expect(postClear.completedList).toHaveLength(0);
+        });
+
+        it("exports TASK_STORE_KEY and initial hydrated status", () => {
+            expect(TASK_STORE_KEY).toBe("infinite-canvas:task_store");
+            expect(typeof useTaskStore.getState().hydrated).toBe("boolean");
         });
     });
 });

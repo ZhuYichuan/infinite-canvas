@@ -30,6 +30,14 @@ _Avoid_: Node Selector, Add Node Popup, Double Click Menu
 
 ## Task Lifecycle & Execution
 
+**TaskDaemon**:
+The singleton background daemon module resident at the application root responsible for continuous ComfyUI lifecycle dispatching, background polling, automatic artifact downloading, and IndexedDB persistence, operating independently of the transient canvas viewport lifecycle.
+_Avoid_: TaskWorker, BackgroundProcess, DaemonThread
+
+**Ticket and Claim**:
+The asynchronous consumption protocol between canvas nodes and TaskEngine. Nodes obtain a lightweight task ticket (`jobId`) upon dispatch without blocking on remote execution, and claim settled local artifacts from storage upon mounting or completion events.
+_Avoid_: Poll on mount, fetch result, async wait
+
 **TaskEngine**:
 The deep coordinator module managing the full task lifecycle across validation, driver dispatching, status streaming, cancellation, and artifact settlement. Callers submit semantic parameters and subscribe to status without exposing protocol-specific details.
 _Avoid_: TaskManager, JobScheduler, DispatchService

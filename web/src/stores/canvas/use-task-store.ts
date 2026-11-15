@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import { localForageStorage } from "@/lib/localforage-storage";
 import type { TaskSnapshot } from "@/services/api/task/types";
 
 export interface TaskItemRecord {
@@ -97,6 +99,7 @@ function computeQueueLists(taskRecords: Record<string, TaskItemRecord>): TaskQue
 }
 
 export interface TaskStoreState {
+    hydrated: boolean;
     activeTasks: Record<string, TaskSnapshot>;
     nodeTaskMap: Record<string, string>;
     taskRecords: Record<string, TaskItemRecord>;
@@ -113,10 +116,15 @@ export interface TaskStoreState {
     getQueueLists: () => TaskQueueLists;
 }
 
-export const useTaskStore = create<TaskStoreState>((set, get) => ({
-    activeTasks: {},
-    nodeTaskMap: {},
-    taskRecords: {},
+export const TASK_STORE_KEY = "infinite-canvas:task_store";
+
+export const useTaskStore = create<TaskStoreState>()(
+    persist(
+        (set, get) => ({
+            hydrated: false,
+            activeTasks: {},
+            nodeTaskMap: {},
+            taskRecords: {},
 
     setTaskSnapshot: (taskId, snapshot, nodeId) =>
         set((state) => {
@@ -220,7 +228,21 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
     getQueueSummary: () => computeQueueSummary(get().taskRecords),
 
     getQueueLists: () => computeQueueLists(get().taskRecords),
-}));
+        }),
+        {
+            name: TASK_STORE_KEY,
+            storage: createJSONStorage(() => localForageStorage),
+            partialize: (state) => ({
+                activeTasks: state.activeTasks,
+                nodeTaskMap: state.nodeTaskMap,
+                taskRecords: state.taskRecords,
+            }),
+            onRehydrateStorage: () => () => {
+                useTaskStore.setState({ hydrated: true });
+            },
+        },
+    ),
+);
 
 export function useTaskStatus(nodeId: string): TaskSnapshot | undefined {
     return useTaskStore((state) => {
