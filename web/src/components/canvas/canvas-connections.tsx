@@ -54,7 +54,7 @@ function ConnectionPathInner({
     onContextMenu,
 }: ConnectionPathProps) {
     const theme = canvasThemes[useThemeStore((state) => state.theme)];
-    const [hoverPoint, setHoverPoint] = useState<Position | null>(null);
+    const [hoverState, setHoverState] = useState<{ point: Position; scale: number } | null>(null);
     const cutFiredRef = useRef(false);
 
     const startX = from.position.x + from.width + CANVAS_HANDLE_OFFSET;
@@ -77,7 +77,10 @@ function ConnectionPathInner({
     const pathD = `M ${startX} ${startY} C ${startX + curvature} ${startY}, ${endX - curvature} ${endY}, ${endX} ${endY}`;
 
     const safeScale = viewport?.k && viewport.k > 0 ? viewport.k : 1;
-    const isHovered = Boolean(hoverPoint);
+    const activeScale = hoverState?.scale && hoverState.scale > 0 ? hoverState.scale : safeScale;
+    const scissorsScale = Math.min(1.25, Math.max(0.6, 1 / activeScale));
+    const hoverHitStrokeWidth = Math.min(48, Math.max(24, 24 / activeScale));
+    const isHovered = Boolean(hoverState);
     const isGlowActive = isSelected || isHovered;
     const highlightBlue = "#0ea5e9";
     const strokeColor = invalid
@@ -98,24 +101,26 @@ function ConnectionPathInner({
                 pt.x = event.clientX;
                 pt.y = event.clientY;
                 const worldPt = pt.matrixTransform(ctm.inverse());
-                setHoverPoint({ x: worldPt.x, y: worldPt.y });
+                const liveK = Math.hypot(ctm.a, ctm.b) || ctm.a || 1;
+                setHoverState({ point: { x: worldPt.x, y: worldPt.y }, scale: liveK });
                 return;
             }
         }
         if (!viewport) return;
-        const worldX = (event.clientX - viewport.x) / safeScale;
-        const worldY = (event.clientY - viewport.y) / safeScale;
-        setHoverPoint({ x: worldX, y: worldY });
+        const currentK = viewport.k > 0 ? viewport.k : 1;
+        const worldX = (event.clientX - viewport.x) / currentK;
+        const worldY = (event.clientY - viewport.y) / currentK;
+        setHoverState({ point: { x: worldX, y: worldY }, scale: currentK });
     };
 
     const handlePointerLeave = () => {
-        setHoverPoint(null);
+        setHoverState(null);
     };
 
     const scissorsPos = useMemo(() => {
-        if (!hoverPoint) return null;
-        return findClosestPointOnCubicBezier(curve, hoverPoint);
-    }, [hoverPoint, curve]);
+        if (!hoverState?.point) return null;
+        return findClosestPointOnCubicBezier(curve, hoverState.point);
+    }, [hoverState?.point, curve]);
 
     const handleCut = (event: ReactMouseEvent) => {
         if (event.button !== 0) return;
@@ -155,7 +160,7 @@ function ConnectionPathInner({
                 data-connection-scissors="true"
                 d={pathD}
                 stroke="transparent"
-                strokeWidth={Math.max(32, 32 / safeScale)}
+                strokeWidth={hoverHitStrokeWidth}
                 fill="none"
                 style={{ cursor: "pointer", pointerEvents: "stroke" }}
                 onPointerEnter={handlePointerMove}
@@ -201,7 +206,7 @@ function ConnectionPathInner({
                 <g
                     data-connection-id={connection.id}
                     data-connection-scissors="true"
-                    transform={`translate(${scissorsPos.x}, ${scissorsPos.y}) scale(${1 / safeScale})`}
+                    transform={`translate(${scissorsPos.x}, ${scissorsPos.y}) scale(${scissorsScale})`}
                     style={{ pointerEvents: "none" }}
                 >
                     <Scissors
