@@ -145,6 +145,12 @@ export function mapComfyErrorToTaskError(error: unknown, jobId: string): TaskExe
     return new TaskExecutionError(msg, "execution_failed", { jobId, causeError: error, isRetryable: false });
 }
 
+function resolveComfyuiChannelEndpoint(channel: ModelChannel): { baseUrl: string; token?: string } {
+    const baseUrl = (channel.baseUrl || channel.comfyuiProxyUrl || "http://127.0.0.1:8188").trim();
+    const token = channel.apiKey || channel.comfyuiProxyToken || "";
+    return { baseUrl, token };
+}
+
 export class ComfyuiTaskDriver implements TaskLifecycleDriver {
     readonly protocol = "comfyui";
 
@@ -154,8 +160,7 @@ export class ComfyuiTaskDriver implements TaskLifecycleDriver {
         channel: ModelChannel,
         options?: TaskSubmitOptions,
     ): Promise<{ jobId: string; initialSnapshot?: TaskSnapshot }> {
-        const baseUrl = channel.baseUrl;
-        const token = channel.apiKey;
+        const { baseUrl, token } = resolveComfyuiChannelEndpoint(channel);
 
         if (options?.signal?.aborted) {
             throw new TaskExecutionError("任务已被中断取消", "cancelled");
@@ -272,8 +277,7 @@ export class ComfyuiTaskDriver implements TaskLifecycleDriver {
         channel: ModelChannel,
         options?: TaskQueryOptions,
     ): Promise<TaskSnapshot> {
-        const baseUrl = channel.baseUrl;
-        const token = channel.apiKey;
+        const { baseUrl, token } = resolveComfyuiChannelEndpoint(channel);
 
         try {
             const result = await queryComfyuiJobStatus(jobId, baseUrl, token, options);
@@ -324,8 +328,7 @@ export class ComfyuiTaskDriver implements TaskLifecycleDriver {
         channel: ModelChannel,
         options?: TaskPollOptions,
     ): Promise<TaskSnapshot> {
-        const baseUrl = channel.baseUrl;
-        const token = channel.apiKey;
+        const { baseUrl, token } = resolveComfyuiChannelEndpoint(channel);
 
         const onProgressBridge = (status: string, detail?: Record<string, unknown>) => {
             if (!options?.onProgress) return;
@@ -417,7 +420,8 @@ export class ComfyuiTaskDriver implements TaskLifecycleDriver {
     }
 
     async cancel(jobId: string, channel: ModelChannel): Promise<void> {
-        await cancelJob(jobId, channel.baseUrl, channel.apiKey);
+        const { baseUrl, token } = resolveComfyuiChannelEndpoint(channel);
+        await cancelJob(jobId, baseUrl, token);
     }
 }
 

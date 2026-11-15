@@ -823,8 +823,9 @@ function estimateComfyuiDataUrlBytes(dataUrl: string): number | undefined {
     return Math.max(0, Math.floor((payloadLength * 3) / 4) - padding);
 }
 
-function normalizeBaseUrl(baseUrl: string) {
-    return baseUrl.trim().replace(/\/+$/, "");
+function normalizeBaseUrl(baseUrl?: string) {
+    const trimmed = (baseUrl || "").trim().replace(/\/+$/, "");
+    return trimmed || "http://127.0.0.1:8188";
 }
 
 const COMFYUI_CLIENT_ID_STORAGE_PREFIX = "infinite-canvas:comfyui-client-id:";

@@ -292,14 +292,14 @@ export function isModelSupportedByHost(channel: ModelChannel | undefined, modelI
 
 export const defaultConfig: AiConfig = {
     channelMode: "local",
-    baseUrl: "",
+    baseUrl: "http://127.0.0.1:8188",
     apiKey: "",
     apiFormat: "comfyui",
     channels: [
         {
             id: "builtin",
             name: "系统内置 ComfyUI",
-            baseUrl: "",
+            baseUrl: "http://127.0.0.1:8188",
             apiKey: "",
             apiFormat: "comfyui",
             comfyuiProxyUrl: "http://127.0.0.1:8188",
@@ -829,7 +829,7 @@ export function createModelChannel(channel?: Partial<ModelChannel>, options?: { 
     const result: ModelChannel = {
         id: channel?.id?.trim() || nanoid(),
         name: channel?.name?.trim() || (isCloud ? "云端 ComfyUI" : "系统内置 ComfyUI"),
-        baseUrl: channel?.baseUrl !== undefined ? channel.baseUrl : "",
+        baseUrl: channel?.baseUrl || channel?.comfyuiProxyUrl || (isCloud ? "" : "http://127.0.0.1:8188"),
         apiKey: channel?.apiKey !== undefined ? channel.apiKey : "",
         apiFormat: "comfyui",
         models: models.length ? models : options?.preprovisionComfyuiModels !== false ? [...defaultModels] : [],
