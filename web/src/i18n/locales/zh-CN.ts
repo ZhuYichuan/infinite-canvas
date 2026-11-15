@@ -1116,6 +1116,30 @@ export default {
                 "leftCollabMsg": "已退出协同房间"
             }
         },
+        "taskCenter": {
+            "buttonTitle": "查看生成任务列表与运行状态",
+            "title": "任务中心",
+            "buttonText": "任务",
+            "buttonActive": "任务 ({{count}})",
+            "buttonWithPending": "⚡ {{running}} 运行 ({{pending}} 排队)",
+            "tabActive": "进行中 ({{count}})",
+            "tabCompleted": "已完成 ({{count}})",
+            "cancelAll": "全部取消",
+            "cancelAllConfirm": "确定要中止当前所有正在生成和排队的任务吗？",
+            "clearCompleted": "清空已完成",
+            "emptyActive": "暂无进行中的生成任务",
+            "emptyCompleted": "暂无已完成的任务记录",
+            "locateNode": "在画布中定位节点",
+            "cancelTask": "取消任务",
+            "retryTask": "重试任务",
+            "copyError": "复制错误详情",
+            "errorCopied": "已复制错误信息到剪贴板",
+            "taskSuccess": "生成成功",
+            "taskFailed": "生成失败",
+            "taskCancelled": "已取消",
+            "taskPending": "等待排队中...",
+            "taskRunning": "正在生成中..."
+        },
         "monitor": {
             "buttonTitle": "点击查看硬件负载与切换 ComfyUI 主机",
             "offline": "离线",

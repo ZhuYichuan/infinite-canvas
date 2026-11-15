@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { requestEdit, requestGeneration, requestImageQuestion } from "@/services/api/image";
 import { taskEngine } from "@/services/api/task";
+import { useTaskStore, type TaskItemRecord } from "@/stores/canvas/use-task-store";
 import { generateRandomSeed, validateVideoToolInputs } from "@/services/api/comfyui";
 import { requestAudioGeneration, storeGeneratedAudio } from "@/services/api/audio";
 import { requestVideoGeneration, storeGeneratedVideo } from "@/services/api/video";
@@ -449,6 +450,24 @@ function InfiniteCanvasPage() {
             }
             return next;
         });
+
+        // 统一向任务中心同步任务项记录
+        const targetNode = nodesRef.current.find((n) => n.id === targetNodeId) || nodesRef.current.find((n) => n.id === originNodeId);
+        useTaskStore.getState().recordTask({
+            taskId: targetNodeId,
+            nodeId: targetNodeId,
+            nodeTitle: targetNode?.title || targetNodeId,
+            nodeType: targetNode?.type,
+            modelName: targetNode?.metadata?.model,
+            promptDigest: targetNode?.metadata?.prompt ? targetNode.metadata.prompt.slice(0, 60) : undefined,
+            createdAt: Date.now(),
+            snapshot: {
+                jobId: targetNodeId,
+                phase: "running",
+                progressPct: 0,
+            },
+        });
+
         return controller;
     }, []);
 
@@ -468,6 +487,16 @@ function InfiniteCanvasPage() {
             }
             return next;
         });
+
+        // 检查终态并同步至任务中心
+        const targetNode = nodesRef.current.find((n) => n.id === targetNodeId);
+        const hasSuccess = targetNode?.metadata?.status === NODE_STATUS_SUCCESS || Boolean(targetNode?.metadata?.content) || Boolean(targetNode?.metadata?.images?.some((img) => Boolean(img.content)));
+        if (hasSuccess) {
+            useTaskStore.getState().setTaskSnapshot(targetNodeId, {
+                jobId: targetNodeId,
+                phase: "success",
+            }, targetNodeId);
+        }
     }, []);
 
     const stopGenerationByRunningId = useCallback((runningId: string) => {
@@ -486,6 +515,11 @@ function InfiniteCanvasPage() {
             next.delete(runningId);
             return next;
         });
+        useTaskStore.getState().setTaskSnapshot(runningId, {
+            jobId: runningId,
+            phase: "cancelled",
+            error: "任务已被中断取消",
+        }, runningId);
         void taskEngine.cancelTaskByNodeId(runningId, resolveModelChannel(effectiveConfig));
         if (!affectedNodeIds.size) {
             return;
@@ -4704,6 +4738,15 @@ function InfiniteCanvasPage() {
 
     const visibleToolbarNode = isNodeDragging || isNodeResizing || nodeImageSettingsOpen || expandedBatchNodeIds.has(toolbarNode?.id || "") || editingTitleNodeId === toolbarNode?.id ? null : toolbarNode;
 
+    const handleCancelAllFromTaskCenter = useCallback(() => {
+        const runningIds = Array.from(generationRequestsRef.current.keys());
+        runningIds.forEach((id) => stopGenerationByRunningId(id));
+    }, [stopGenerationByRunningId]);
+
+    const handleRetryFromTaskCenter = useCallback((record: TaskItemRecord) => {
+        void handleGenerateNode(record.nodeId, (record.nodeType as CanvasNodeGenerationMode) || "image", record.promptDigest || "", "repeat");
+    }, [handleGenerateNode]);
+
     if (!projectLoaded) return <CanvasRefreshShell />;
 
     return (
@@ -4741,6 +4784,10 @@ function InfiniteCanvasPage() {
                     agentOpen={agentPanelOpen}
                     compactAgentStatus={{ connected: localAgentConnected, enabled: localAgentEnabled, activity: localAgentActivity }}
                     onToggleAgent={toggleAgentPanel}
+                    onLocateNode={focusNode}
+                    onRetryTask={handleRetryFromTaskCenter}
+                    onCancelTask={stopGenerationByRunningId}
+                    onCancelAll={handleCancelAllFromTaskCenter}
                 />
 
                 {!interruptedBannerDismissed && interruptedTaskCount > 0 && !isViewer ? (

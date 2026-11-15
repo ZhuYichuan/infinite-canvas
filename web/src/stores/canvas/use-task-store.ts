@@ -31,6 +31,71 @@ function isTerminalPhase(phase?: TaskSnapshot["phase"]): boolean {
     return phase === "success" || phase === "error" || phase === "cancelled" || phase === "lost";
 }
 
+let lastSummaryRecords: Record<string, TaskItemRecord> | null = null;
+let cachedSummary: TaskQueueSummary = {
+    activeCount: 0,
+    runningCount: 0,
+    pendingCount: 0,
+    errorCount: 0,
+    hasError: false,
+    totalCount: 0,
+};
+
+let lastListRecords: Record<string, TaskItemRecord> | null = null;
+let cachedLists: TaskQueueLists = {
+    activeList: [],
+    completedList: [],
+};
+
+function computeQueueSummary(taskRecords: Record<string, TaskItemRecord>): TaskQueueSummary {
+    if (taskRecords === lastSummaryRecords) return cachedSummary;
+    const records = Object.values(taskRecords);
+    let runningCount = 0;
+    let pendingCount = 0;
+    let errorCount = 0;
+
+    for (const record of records) {
+        const phase = record.snapshot?.phase;
+        if (phase === "running") runningCount++;
+        else if (phase === "pending") pendingCount++;
+        else if (phase === "error") errorCount++;
+    }
+
+    lastSummaryRecords = taskRecords;
+    cachedSummary = {
+        totalCount: records.length,
+        runningCount,
+        pendingCount,
+        activeCount: runningCount + pendingCount,
+        errorCount,
+        hasError: errorCount > 0,
+    };
+    return cachedSummary;
+}
+
+function computeQueueLists(taskRecords: Record<string, TaskItemRecord>): TaskQueueLists {
+    if (taskRecords === lastListRecords) return cachedLists;
+    const records = Object.values(taskRecords);
+    const activeList: TaskItemRecord[] = [];
+    const completedList: TaskItemRecord[] = [];
+
+    for (const record of records) {
+        const phase = record.snapshot?.phase;
+        if (phase === "pending" || phase === "running") {
+            activeList.push(record);
+        } else {
+            completedList.push(record);
+        }
+    }
+
+    activeList.sort((a, b) => b.createdAt - a.createdAt);
+    completedList.sort((a, b) => (b.settledAt || b.createdAt) - (a.settledAt || a.createdAt));
+
+    lastListRecords = taskRecords;
+    cachedLists = { activeList, completedList };
+    return cachedLists;
+}
+
 export interface TaskStoreState {
     activeTasks: Record<string, TaskSnapshot>;
     nodeTaskMap: Record<string, string>;
@@ -152,48 +217,9 @@ export const useTaskStore = create<TaskStoreState>((set, get) => ({
 
     getTaskRecord: (taskId) => get().taskRecords[taskId],
 
-    getQueueSummary: () => {
-        const records = Object.values(get().taskRecords);
-        let runningCount = 0;
-        let pendingCount = 0;
-        let errorCount = 0;
+    getQueueSummary: () => computeQueueSummary(get().taskRecords),
 
-        for (const record of records) {
-            const phase = record.snapshot?.phase;
-            if (phase === "running") runningCount++;
-            else if (phase === "pending") pendingCount++;
-            else if (phase === "error") errorCount++;
-        }
-
-        return {
-            totalCount: records.length,
-            runningCount,
-            pendingCount,
-            activeCount: runningCount + pendingCount,
-            errorCount,
-            hasError: errorCount > 0,
-        };
-    },
-
-    getQueueLists: () => {
-        const records = Object.values(get().taskRecords);
-        const activeList: TaskItemRecord[] = [];
-        const completedList: TaskItemRecord[] = [];
-
-        for (const record of records) {
-            const phase = record.snapshot?.phase;
-            if (phase === "pending" || phase === "running") {
-                activeList.push(record);
-            } else {
-                completedList.push(record);
-            }
-        }
-
-        activeList.sort((a, b) => b.createdAt - a.createdAt);
-        completedList.sort((a, b) => (b.settledAt || b.createdAt) - (a.settledAt || a.createdAt));
-
-        return { activeList, completedList };
-    },
+    getQueueLists: () => computeQueueLists(get().taskRecords),
 }));
 
 export function useTaskStatus(nodeId: string): TaskSnapshot | undefined {
@@ -204,9 +230,9 @@ export function useTaskStatus(nodeId: string): TaskSnapshot | undefined {
 }
 
 export function useTaskQueueSummary(): TaskQueueSummary {
-    return useTaskStore((state) => state.getQueueSummary());
+    return useTaskStore((state) => computeQueueSummary(state.taskRecords));
 }
 
 export function useTaskQueueList(): TaskQueueLists {
-    return useTaskStore((state) => state.getQueueLists());
+    return useTaskStore((state) => computeQueueLists(state.taskRecords));
 }
