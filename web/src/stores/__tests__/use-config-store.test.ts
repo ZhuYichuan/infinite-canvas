@@ -5,10 +5,14 @@ import {
     DEFAULT_SUPPORTED_IMAGE_MODEL_IDS,
     LEGACY_DEFAULT_SUPPORTED_VIDEO_MODEL_IDS,
     createModelChannel,
+    decodeChannelModel,
     defaultConfig,
+    encodeChannelModel,
     isAiConfigReady,
+    isChannelModelValue,
     isModelSupportedByHost,
     modelOptionLabel,
+    modelOptionName,
     modelOptionsFromChannels,
     normalizeApiFormat,
     normalizeChannelModels,
@@ -507,4 +511,44 @@ describe("isModelSupportedByHost & updateChannelSupportedModels", () => {
         expect(isModelSupportedByHost(channel, "omni-video-minimax-h3-fp8-4step-pdmd")).toBe(false);
     });
 });
+
+describe("decodeChannelModel & resolveModelChannel defensive guards", () => {
+    it("handles undefined, null, or empty string safely without throwing", () => {
+        expect(decodeChannelModel(undefined)).toBeNull();
+        expect(decodeChannelModel(null)).toBeNull();
+        expect(decodeChannelModel("")).toBeNull();
+        expect(decodeChannelModel("plain-model")).toBeNull();
+
+        expect(isChannelModelValue(undefined)).toBe(false);
+        expect(isChannelModelValue(null)).toBe(false);
+        expect(isChannelModelValue("")).toBe(false);
+
+        expect(modelOptionName(undefined)).toBe("");
+        expect(modelOptionName(null)).toBe("");
+        expect(modelOptionName("plain-model")).toBe("plain-model");
+    });
+
+    it("correctly decodes encoded channel model strings", () => {
+        const encoded = encodeChannelModel("chan1", "my-model");
+        expect(isChannelModelValue(encoded)).toBe(true);
+        expect(decodeChannelModel(encoded)).toEqual({ channelId: "chan1", model: "my-model" });
+        expect(modelOptionName(encoded)).toBe("my-model");
+    });
+
+    it("safely resolves model channel when value is omitted or undefined", () => {
+        const config: AiConfig = {
+            ...defaultConfig,
+            channelId: "",
+            channels: [
+                createModelChannel({ id: "chan-default", models: [{ name: "Flux2.Dev", capability: "image" }] }),
+            ],
+            imageModel: "Flux2.Dev",
+        };
+        // Calling resolveModelChannel without second argument should not throw TypeError
+        const resolved = resolveModelChannel(config);
+        expect(resolved).toBeDefined();
+        expect(resolved?.id).toBe("chan-default");
+    });
+});
+
 

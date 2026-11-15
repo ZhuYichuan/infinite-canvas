@@ -898,17 +898,20 @@ export function encodeChannelModel(channelId: string, model: string) {
     return `${channelId}${CHANNEL_MODEL_SEPARATOR}${model.trim()}`;
 }
 
-export function isChannelModelValue(value: string) {
+export function isChannelModelValue(value?: string | null) {
+    if (!value || typeof value !== "string") return false;
     return value.includes(CHANNEL_MODEL_SEPARATOR);
 }
 
-export function decodeChannelModel(value: string) {
+export function decodeChannelModel(value?: string | null) {
+    if (!value || typeof value !== "string") return null;
     const index = value.indexOf(CHANNEL_MODEL_SEPARATOR);
     if (index < 0) return null;
     return { channelId: value.slice(0, index), model: value.slice(index + CHANNEL_MODEL_SEPARATOR.length) };
 }
 
-export function modelOptionName(value: string) {
+export function modelOptionName(value?: string | null) {
+    if (!value || typeof value !== "string") return "";
     return decodeChannelModel(value)?.model || value;
 }
 
@@ -935,17 +938,17 @@ export function normalizeModelOptionValue(value: string | undefined, channels: M
     return channel && channel.models.some((item) => item.name === model) ? encodeChannelModel(channel.id, model) : model;
 }
 
-export function resolveModelChannel(config: AiConfig, value: string) {
+export function resolveModelChannel(config: AiConfig, value?: string) {
     if (config.channelId) {
         const matched = config.channels.find((channel) => channel.id === config.channelId);
         if (matched) return matched;
     }
-    const decoded = decodeChannelModel(value);
+    const decoded = value ? decodeChannelModel(value) : null;
     if (decoded) {
         const matched = config.channels.find((channel) => channel.id === decoded.channelId);
         if (matched) return matched;
     }
-    const model = decoded?.model || value;
+    const model = decoded?.model || value || config.model || config.imageModel || "";
     const cap = guessCapability(model);
     const preferredCand = cap === "video" ? config.videoModel : cap === "text" ? config.textModel : cap === "audio" ? config.audioModel : config.imageModel;
     const modelCandidates = [preferredCand, config.model, config.videoModel, config.imageModel, config.textModel, config.audioModel].filter(Boolean) as string[];

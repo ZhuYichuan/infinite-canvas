@@ -575,17 +575,23 @@ function InfiniteCanvasPage() {
                 };
             }),
         );
-    }, []);
+    }, [effectiveConfig]);
 
     const confirmStopGeneration = useCallback(
         (nodeId: string) => {
-            modal.confirm({
+            const instance = modal.confirm({
                 title: t("canvas.projectPage.stopTitle"),
                 content: t("canvas.projectPage.stopDescription"),
                 okText: t("canvas.projectPage.stop"),
                 cancelText: t("canvas.projectPage.continue"),
                 okButtonProps: { danger: true },
-                onOk: () => stopGenerationByRunningId(nodeId),
+                onOk: () => {
+                    try {
+                        stopGenerationByRunningId(nodeId);
+                    } finally {
+                        instance.destroy();
+                    }
+                },
             });
         },
         [modal, stopGenerationByRunningId, t],
@@ -4744,7 +4750,7 @@ function InfiniteCanvasPage() {
     }, [stopGenerationByRunningId]);
 
     const handleRetryFromTaskCenter = useCallback((record: TaskItemRecord) => {
-        void handleGenerateNode(record.nodeId, (record.nodeType as CanvasNodeGenerationMode) || "image", record.promptDigest || "", "repeat");
+        void handleGenerateNode(record.nodeId, (record.nodeType as CanvasNodeGenerationMode) || "image", "", "repeat");
     }, [handleGenerateNode]);
 
     if (!projectLoaded) return <CanvasRefreshShell />;

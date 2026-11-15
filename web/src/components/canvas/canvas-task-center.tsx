@@ -196,7 +196,14 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
                         ) : null}
 
                         {isCancelled ? (
-                            <span className="rounded bg-stone-500/10 px-1.5 py-0.5 text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                            <span
+                                className="rounded px-1.5 py-0.5 text-[10px] font-medium"
+                                style={{
+                                    background: theme.mode === "dark" ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
+                                    color: theme.node.text,
+                                    opacity: 0.7,
+                                }}
+                            >
                                 {t("canvas.taskCenter.taskCancelled")}
                             </span>
                         ) : null}
@@ -361,8 +368,11 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
                         children: (
                             <div className="max-h-[360px] space-y-2 overflow-y-auto pr-0.5">
                                 {activeList.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center py-10 text-stone-400 gap-2">
-                                        <ListTodo className="size-8 opacity-30" />
+                                    <div
+                                        className="flex flex-col items-center justify-center py-10 gap-2"
+                                        style={{ color: theme.node.text, opacity: 0.5 }}
+                                    >
+                                        <ListTodo className="size-8 opacity-40" />
                                         <span className="text-xs">{t("canvas.taskCenter.emptyActive")}</span>
                                     </div>
                                 ) : (
@@ -377,8 +387,11 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
                         children: (
                             <div className="max-h-[360px] space-y-2 overflow-y-auto pr-0.5">
                                 {completedList.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center py-10 text-stone-400 gap-2">
-                                        <CheckCircle2 className="size-8 opacity-30" />
+                                    <div
+                                        className="flex flex-col items-center justify-center py-10 gap-2"
+                                        style={{ color: theme.node.text, opacity: 0.5 }}
+                                    >
+                                        <CheckCircle2 className="size-8 opacity-40" />
                                         <span className="text-xs">{t("canvas.taskCenter.emptyCompleted")}</span>
                                     </div>
                                 ) : (

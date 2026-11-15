@@ -9,6 +9,7 @@ import { CanvasTaskCenter } from "./canvas-task-center";
 import { canvasThemes } from "@/lib/canvas-theme";
 import { useCanvasSidePanelStore } from "@/stores/use-canvas-side-panel-store";
 import { useThemeStore } from "@/stores/use-theme-store";
+import { type TaskItemRecord } from "@/stores/canvas/use-task-store";
 import { DOCS_URL } from "@/constant/env";
 
 export function CanvasTopBar({
@@ -62,7 +63,7 @@ export function CanvasTopBar({
     compactAgentStatus: { connected: boolean; enabled: boolean; activity: string };
     onToggleAgent: () => void;
     onLocateNode?: (nodeId: string) => void;
-    onRetryTask?: (record: any) => void;
+    onRetryTask?: (record: TaskItemRecord) => void;
     onCancelTask?: (nodeId: string) => void;
     onCancelAll?: () => void;
 }) {
