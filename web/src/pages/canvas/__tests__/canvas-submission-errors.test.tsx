@@ -61,6 +61,8 @@ vi.mock("@/services/api/task", async (importOriginal) => {
         ...actual,
         taskEngine: {
             ...actual.taskEngine,
+            claimTaskResult: (jobId: string) => actual.taskEngine.claimTaskResult?.(jobId),
+            claimTaskResultByNodeId: (nodeId: string) => actual.taskEngine.claimTaskResultByNodeId?.(nodeId),
             submitNodeTask: async (params: any) => {
                 const results = await harness.requestImage(params.config, params.prompt, {
                     ...params.options,

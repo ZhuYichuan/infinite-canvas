@@ -66,10 +66,12 @@ import { failCanvasGeneration, settleCanvasGeneration } from "@/lib/canvas/canva
 import {
     calculateGroupBoundsForNodes,
     captureEnclosedNodesIntoGroup,
+    doesSegmentIntersectBezierCurve,
     findContainingGroupId,
     findGroupDropTarget,
     fitGroupToEnclosedChildren,
     getAllInvalidConnectionIds,
+    getConnectionBezierCurve,
     getConnectionRejectionDetail,
     getConnectionTargetAnchor,
     isNodeEnclosedInGroup,
@@ -285,6 +287,7 @@ function InfiniteCanvasPage() {
     const [pendingConnectionCreate, setPendingConnectionCreate] = useState<PendingConnectionCreate | null>(null);
     const [mouseWorld, setMouseWorld] = useState<Position>({ x: 0, y: 0 });
     const [selectionBox, setSelectionBox] = useState<SelectionBox | null>(null);
+    const [laserCutLine, setLaserCutLine] = useState<{ start: Position; end: Position } | null>(null);
     const [alignmentGuides, setAlignmentGuides] = useState<AlignmentGuideLine[]>([]);
     const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
     const [nodeCreatePosition, setNodeCreatePosition] = useState<Position | null>(null);
@@ -334,6 +337,7 @@ function InfiniteCanvasPage() {
     const connectionTargetNodeIdRef = useRef(connectionTargetNodeId);
     const connectionRejectedNodeIdRef = useRef(connectionRejectedNodeId);
     const selectionBoxRef = useRef(selectionBox);
+    const laserCutLineRef = useRef<{ start: Position; end: Position } | null>(null);
     const pendingConnectionCreateRef = useRef(pendingConnectionCreate);
     const generationRequestsRef = useRef(new Map<string, CanvasGenerationRequest>());
 
@@ -1314,13 +1318,18 @@ function InfiniteCanvasPage() {
         }
     }, [deleteConfirmNodes, deleteNodes]);
 
-    const deleteConnection = useCallback((connectionId: string) => {
-        if (isViewerRef.current) return;
-        connectionsRef.current = connectionsRef.current.filter((conn) => conn.id !== connectionId);
-        setConnections((prev) => prev.filter((conn) => conn.id !== connectionId));
-        setSelectedConnectionId((current) => (current === connectionId ? null : current));
-        setContextMenu((current) => (current?.type === "connection" && current.connectionId === connectionId ? null : current));
+    const deleteConnections = useCallback((connectionIds: string[] | Set<string>) => {
+        const idSet = connectionIds instanceof Set ? connectionIds : new Set(connectionIds);
+        if (idSet.size === 0 || isViewerRef.current) return;
+        connectionsRef.current = connectionsRef.current.filter((conn) => !idSet.has(conn.id));
+        setConnections((prev) => prev.filter((conn) => !idSet.has(conn.id)));
+        setSelectedConnectionId((current) => (current && idSet.has(current) ? null : current));
+        setContextMenu((current) => (current?.type === "connection" && idSet.has(current.connectionId) ? null : current));
     }, []);
+
+    const deleteConnection = useCallback((connectionId: string) => {
+        deleteConnections([connectionId]);
+    }, [deleteConnections]);
 
     const disconnectNodeReference = useCallback((fromNodeId: string, toNodeId: string) => {
         if (isViewerRef.current) return;
@@ -1743,6 +1752,15 @@ function InfiniteCanvasPage() {
             if (event.button !== 0) return;
 
             const world = screenToCanvas(event.clientX, event.clientY);
+
+            if (event.altKey) {
+                const cut = { start: world, end: world };
+                laserCutLineRef.current = cut;
+                setLaserCutLine(cut);
+                setSelectedConnectionId(null);
+                return;
+            }
+
             const nextSelectionBox = {
                 startWorldX: world.x,
                 startWorldY: world.y,
@@ -3117,7 +3135,16 @@ function InfiniteCanvasPage() {
                 if (!artifact || !("url" in artifact) || !artifact.url) {
                     throw new Error(snapshot.error || t("canvas.projectPage.maskFailed"));
                 }
-                const uploaded = await uploadImage(artifact.url);
+                const uploaded = artifact.storageKey
+                    ? {
+                          url: artifact.url,
+                          storageKey: artifact.storageKey,
+                          width: artifact.width || 0,
+                          height: artifact.height || 0,
+                          bytes: 0,
+                          mimeType: "image/png",
+                      }
+                    : await uploadImage(artifact.url);
                 const size = fitNodeSize(uploaded.width, uploaded.height, node.width, node.height);
                 setNodes((prev) => prev.map((item) => (item.id === childId ? { ...item, width: size.width, height: size.height, metadata: { ...item.metadata, ...imageMetadata(uploaded), prompt, ...generationMetadata } } : item)));
             } catch (error) {
@@ -3755,7 +3782,16 @@ function InfiniteCanvasPage() {
                                 if (!artifact || !("url" in artifact) || !artifact.url) {
                                     throw new Error(snapshot.error || t("canvas.projectPage.generationFailed"));
                                 }
-                                const uploaded = await uploadImage(artifact.url);
+                                const uploaded = artifact.storageKey
+                                    ? {
+                                          url: artifact.url,
+                                          storageKey: artifact.storageKey,
+                                          width: artifact.width || 0,
+                                          height: artifact.height || 0,
+                                          bytes: 0,
+                                          mimeType: "image/png",
+                                      }
+                                    : await uploadImage(artifact.url);
                                 const item: CanvasNodeImage = {
                                     id: imageId,
                                     status: NODE_STATUS_SUCCESS,
@@ -4584,7 +4620,16 @@ function InfiniteCanvasPage() {
                     if (!artifact || !("url" in artifact) || !artifact.url) {
                         throw new Error(snapshot.error || t("canvas.projectPage.generationFailed"));
                     }
-                    const uploadedImage = await uploadImage(artifact.url);
+                    const uploadedImage = artifact.storageKey
+                        ? {
+                              url: artifact.url,
+                              storageKey: artifact.storageKey,
+                              width: artifact.width || 0,
+                              height: artifact.height || 0,
+                              bytes: 0,
+                              mimeType: "image/png",
+                          }
+                        : await uploadImage(artifact.url);
                     const imageConfig = NODE_DEFAULT_SIZE[CanvasNodeType.Image];
                     const retryImage: CanvasNodeImage = {
                         id: imageId || node.metadata?.primaryImageId || nanoid(),
@@ -4789,6 +4834,88 @@ function InfiniteCanvasPage() {
         },
         [handleRetryNode, interruptedNodes],
     );
+
+    // 画布加载自动认领已就绪任务产物 (Claim settled task results on canvas load)
+    useEffect(() => {
+        if (!projectLoaded || isViewerRef.current) return;
+
+        setNodes((prevNodes) => {
+            let hasChanged = false;
+            const updated = prevNodes.map((node) => {
+                const candidateJobId = node.metadata?.jobId;
+                const candidateSlotJobIds = node.metadata?.images?.map((img) => img.jobId).filter(Boolean) as string[] || [];
+                const allJobIds = [candidateJobId, ...candidateSlotJobIds].filter(Boolean) as string[];
+                if (!allJobIds.length) return node;
+
+                let nextNode = node;
+                for (const jId of allJobIds) {
+                    const snapshot = typeof taskEngine.claimTaskResult === "function" ? taskEngine.claimTaskResult(jId) : undefined;
+                    if (snapshot && snapshot.phase === "success" && snapshot.artifacts?.length) {
+                        const artifact = snapshot.artifacts[0];
+                        if (artifact.type === "image" && artifact.url) {
+                            hasChanged = true;
+                            const slotId = node.metadata?.images?.find((img) => img.jobId === jId)?.id;
+                            if (slotId) {
+                                nextNode = {
+                                    ...nextNode,
+                                    metadata: {
+                                        ...nextNode.metadata,
+                                        images: nextNode.metadata?.images?.map((img) =>
+                                            img.id === slotId
+                                                ? {
+                                                      ...img,
+                                                      content: artifact.url,
+                                                      storageKey: artifact.storageKey || img.storageKey,
+                                                      status: NODE_STATUS_IDLE,
+                                                      errorDetails: undefined,
+                                                  }
+                                                : img,
+                                        ),
+                                    },
+                                };
+                            } else if (!nextNode.metadata?.content || nextNode.metadata.status === NODE_STATUS_LOADING) {
+                                nextNode = {
+                                    ...nextNode,
+                                    metadata: {
+                                        ...nextNode.metadata,
+                                        content: artifact.url,
+                                        storageKey: artifact.storageKey || nextNode.metadata?.storageKey,
+                                        status: NODE_STATUS_SUCCESS,
+                                        errorDetails: undefined,
+                                    },
+                                };
+                            }
+                        } else if (artifact.type === "video" && artifact.url) {
+                            hasChanged = true;
+                            nextNode = {
+                                ...nextNode,
+                                metadata: {
+                                    ...nextNode.metadata,
+                                    content: artifact.url,
+                                    storageKey: artifact.storageKey || nextNode.metadata?.storageKey,
+                                    status: NODE_STATUS_SUCCESS,
+                                    errorDetails: undefined,
+                                },
+                            };
+                        } else if (artifact.type === "text" && artifact.text) {
+                            hasChanged = true;
+                            nextNode = {
+                                ...nextNode,
+                                metadata: {
+                                    ...nextNode.metadata,
+                                    content: artifact.text,
+                                    status: NODE_STATUS_SUCCESS,
+                                    errorDetails: undefined,
+                                },
+                            };
+                        }
+                    }
+                }
+                return nextNode;
+            });
+            return hasChanged ? updated : prevNodes;
+        });
+    }, [projectLoaded]);
 
     // 页面刷新中断任务自动恢复机制：页面加载完成后，若检测到存在刷新中断任务，自动无感触发接续恢复
     useEffect(() => {

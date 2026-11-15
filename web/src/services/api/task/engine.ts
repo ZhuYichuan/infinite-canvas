@@ -384,6 +384,20 @@ export class TaskEngine {
             artifacts: settledArtifacts,
         };
     }
+
+    /**
+     * 认领任务结果 (Claim settled task artifact)
+     */
+    claimTaskResult(jobId: string): TaskSnapshot | undefined {
+        return useTaskStore.getState().getTaskSnapshot(jobId);
+    }
+
+    /**
+     * 通过节点 ID 认领任务结果
+     */
+    claimTaskResultByNodeId(nodeId: string): TaskSnapshot | undefined {
+        return useTaskStore.getState().getTaskByNodeId(nodeId);
+    }
 }
 
 export const taskEngine = new TaskEngine();

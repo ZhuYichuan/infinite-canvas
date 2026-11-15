@@ -426,6 +426,15 @@ describe("TaskEngine", () => {
             // 验证 store 中的记录也同步更新了 storageKey
             const stored = useTaskStore.getState().getTaskSnapshot("job-persist-test");
             expect(stored?.artifacts?.[0].storageKey).toBe(finalSnapshot.artifacts?.[0].storageKey);
+
+            // 验证 claimTaskResult 与 claimTaskResultByNodeId
+            const claimed = taskEngine.claimTaskResult("job-persist-test");
+            expect(claimed?.phase).toBe("success");
+            expect(claimed?.artifacts?.[0].storageKey).toBe(finalSnapshot.artifacts?.[0].storageKey);
+
+            const claimedByNode = taskEngine.claimTaskResultByNodeId("node-persist-target");
+            expect(claimedByNode?.phase).toBe("success");
+            expect(claimedByNode?.jobId).toBe("job-persist-test");
         } finally {
             globalThis.fetch = originalFetch;
         }
