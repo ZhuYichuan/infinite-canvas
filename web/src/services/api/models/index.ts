@@ -201,6 +201,18 @@ export function getModelProfile(modelIdOrCategory?: string): WorkflowModelProfil
 }
 
 /**
+ * 获取用于在紧凑工具栏/胶囊中展示的精炼短模型名
+ */
+export function getModelShortName(profile?: { id?: string; name: string; shortName?: string } | null): string {
+    if (!profile) return "";
+    if (profile.shortName) return profile.shortName;
+    const name = profile.name || "";
+    return name
+        .replace(/^MiniMax\s+/i, "")
+        .replace(/^Qwen-Image\s+/i, "Qwen ");
+}
+
+/**
  * 依据能力类型列出所有适用的工作流模型
  */
 export function listModelsByCapability(capability: ModelCapabilityType): WorkflowModelProfile[] {

@@ -11,6 +11,7 @@ import type { WorkflowModelProfile } from "./types";
 export const audioMinimaxMusic3Profile: WorkflowModelProfile = {
     id: "audio-minimax-music-3",
     name: "MiniMax Music 03",
+    shortName: "Music 03",
     capability: "audio",
     protocol: "comfyui",
     category: "audio",

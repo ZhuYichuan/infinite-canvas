@@ -4,13 +4,16 @@ import {
     BUILTIN_AUDIO_WORKFLOW_MODELS,
     evaluateModelAvailability,
     getModelProfile,
+    getModelShortName,
 } from "@/services/api/models";
 
 describe("AudioModelPicker Data Contract & Unified MiniMax Music 03 Constraints", () => {
-    it("BUILTIN_AUDIO_WORKFLOW_MODELS registers unified MiniMax Music 03 model", () => {
+    it("BUILTIN_AUDIO_WORKFLOW_MODELS registers unified MiniMax Music 03 model with short name", () => {
         expect(BUILTIN_AUDIO_WORKFLOW_MODELS).toHaveLength(1);
         const ids = BUILTIN_AUDIO_WORKFLOW_MODELS.map((m) => m.id);
         expect(ids).toContain("audio-minimax-music-3");
+        expect(audioMinimaxMusic3Profile.shortName).toBe("Music 03");
+        expect(getModelShortName(audioMinimaxMusic3Profile)).toBe("Music 03");
         expect(audioMinimaxMusic3Profile.capability).toBe("audio");
         expect(audioMinimaxMusic3Profile.durationOffset).toBe(1);
         expect(audioMinimaxMusic3Profile.capabilityConfig.references.minImages).toBe(0);

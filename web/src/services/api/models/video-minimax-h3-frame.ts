@@ -22,6 +22,7 @@ const FRAME_SLOT_MAPPING = {
 export const videoMinimaxH3FrameFp8PdmdProfile: WorkflowModelProfile = {
     id: "frame-video-minimax-h3-fp8-4step-pdmd",
     name: "MiniMax H3 首尾帧 (FP8 4步 PDMD)",
+    shortName: "H3 首尾帧 · 4步 PDMD",
     capability: "video",
     protocol: "comfyui",
     category: "frameVideo",
@@ -68,6 +69,7 @@ export const videoMinimaxH3FrameFp8PdmdProfile: WorkflowModelProfile = {
 export const videoMinimaxH3FrameFp8Profile: WorkflowModelProfile = {
     id: "frame-video-minimax-h3-fp8",
     name: "MiniMax H3 首尾帧 (FP8 20步)",
+    shortName: "H3 首尾帧 · 20步",
     capability: "video",
     protocol: "comfyui",
     category: "frameVideo",
@@ -115,6 +117,7 @@ export const videoMinimaxH3FrameFp8Profile: WorkflowModelProfile = {
 export const videoMinimaxH3FrameInt8PdmdProfile: WorkflowModelProfile = {
     id: "frame-video-minimax-h3-int8-4step-pdmd",
     name: "MiniMax H3 首尾帧 (INT8 4步 PDMD)",
+    shortName: "H3 首尾帧 · INT8 4步",
     capability: "video",
     protocol: "comfyui",
     category: "frameVideo",
@@ -161,6 +164,7 @@ export const videoMinimaxH3FrameInt8PdmdProfile: WorkflowModelProfile = {
 export const videoMinimaxH3FrameInt8PikaProfile: WorkflowModelProfile = {
     id: "frame-video-minimax-h3-int8-6step-pika",
     name: "MiniMax H3 首尾帧 (INT8 6步 Pika)",
+    shortName: "H3 首尾帧 · 6步 Pika",
     capability: "video",
     protocol: "comfyui",
     category: "frameVideo",
@@ -208,6 +212,7 @@ export const videoMinimaxH3FrameInt8PikaProfile: WorkflowModelProfile = {
 export const videoMinimaxH3FrameInt8SelfLiftProfile: WorkflowModelProfile = {
     id: "frame-video-minimax-h3-int8-6step-selflift",
     name: "MiniMax H3 首尾帧 (INT8 6步 SelfLift)",
+    shortName: "H3 首尾帧 · 6步 SelfLift",
     capability: "video",
     protocol: "comfyui",
     category: "frameVideo",

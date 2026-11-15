@@ -6,12 +6,14 @@ import {
     BUILTIN_IMAGE_WORKFLOW_MODELS,
     evaluateModelAvailability,
     getModelProfile,
+    getModelShortName,
     imageQwen21Profile,
     type WorkflowModelProfile,
 } from "@/services/api/models";
 import { canvasThemes } from "@/lib/canvas-theme";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { getDefaultWorkflow, useEffectiveConfig } from "@/stores/use-config-store";
+import { ModelPickerTooltipContent } from "@/components/model-picker-tooltip";
 
 export type ImageModelPickerProps = {
     channelId?: string;
@@ -186,60 +188,65 @@ export function ImageModelPicker({
         });
     }, [activeProfile, connectedImages, connectedVideos, connectedAudios, promptText, activeChannel]);
 
-    return (
-        <Cascader
-            value={cascaderValue}
-            options={options}
-            onChange={handleCascaderChange}
-            expandTrigger="hover"
-            allowClear={false}
-            disabled={disabled}
-            className={`!h-10 min-w-0 !max-w-[280px] ${className}`}
-            styles={{
-                root: {
-                    background: "transparent",
-                    color: theme.node.text,
-                    height: "40px",
-                },
-            }}
-            displayRender={(_labels, selectedOptions) => {
-                const channelOpt = selectedOptions?.[0] as { rawName?: string } | undefined;
-                const modelOpt = selectedOptions?.[1] as { value?: string } | undefined;
-                const profile = getModelProfile(String(modelOpt?.value)) || activeProfile;
-                const channelName = channelOpt?.rawName || activeChannel?.name || "ComfyUI";
+    const channelIndex = useMemo(() => {
+        return channels.findIndex((c) => c.id === activeChannel.id);
+    }, [channels, activeChannel.id]);
 
-                return (
-                    <div className="flex items-center gap-1.5 truncate text-xs">
-                        <Server className="size-3.5 shrink-0 text-blue-500 opacity-80" />
-                        <span className="truncate max-w-[80px] font-medium opacity-85">
-                            {channelName}
-                        </span>
-                        <span className="opacity-30">/</span>
-                        {getModelIcon(profile.id)}
-                        <span className="truncate font-medium">{profile.name}</span>
-                        {!activeAvailability.isAvailable && (
-                            <Tooltip
-                                title={
-                                    <div className="space-y-1 text-xs">
-                                        <div className="font-semibold text-amber-300">当前不可用：</div>
-                                        {activeAvailability.reasons.map((r, i) => (
-                                            <div key={i} className="flex items-start gap-1">
-                                                <span className="text-amber-400">•</span>
-                                                <span>{r}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                }
-                            >
-                                <span className="flex items-center gap-0.5 text-[10px] text-amber-500 font-medium shrink-0 cursor-help">
-                                    <AlertTriangle className="size-3" />
-                                    <HelpCircle className="size-3" />
+    return (
+        <Tooltip
+            title={
+                <ModelPickerTooltipContent
+                    profile={activeProfile}
+                    channel={activeChannel}
+                    availability={activeAvailability}
+                />
+            }
+            placement="top"
+            mouseEnterDelay={0.4}
+        >
+            <Cascader
+                value={cascaderValue}
+                options={options}
+                onChange={handleCascaderChange}
+                expandTrigger="hover"
+                allowClear={false}
+                disabled={disabled}
+                className={`!h-10 min-w-0 !max-w-[280px] ${className}`}
+                styles={{
+                    root: {
+                        background: "transparent",
+                        color: theme.node.text,
+                        height: "40px",
+                    },
+                }}
+                displayRender={(_labels, selectedOptions) => {
+                    const channelOpt = selectedOptions?.[0] as { rawName?: string } | undefined;
+                    const modelOpt = selectedOptions?.[1] as { value?: string } | undefined;
+                    const profile = getModelProfile(String(modelOpt?.value)) || activeProfile;
+                    const channelName = channelOpt?.rawName || activeChannel?.name || "ComfyUI";
+                    const badgeLabel = channelIndex >= 0 ? `H${channelIndex + 1}` : "H";
+
+                    return (
+                        <div className="flex items-center gap-1.5 truncate text-xs">
+                            {channels.length > 1 && (
+                                <span
+                                    title={`算力主机: ${channelName}`}
+                                    className="shrink-0 px-1 py-0.5 rounded text-[10px] leading-none bg-blue-500/15 text-blue-500 font-mono font-medium"
+                                >
+                                    {badgeLabel}
                                 </span>
-                            </Tooltip>
-                        )}
-                    </div>
-                );
-            }}
-        />
+                            )}
+                            {getModelIcon(profile.id)}
+                            <span className="truncate font-medium">{getModelShortName(profile)}</span>
+                            {!activeAvailability.isAvailable && (
+                                <span className="flex items-center gap-0.5 text-[10px] text-amber-500 font-medium shrink-0">
+                                    <AlertTriangle className="size-3" />
+                                </span>
+                            )}
+                        </div>
+                    );
+                }}
+            />
+        </Tooltip>
     );
 }

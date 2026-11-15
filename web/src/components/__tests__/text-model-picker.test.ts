@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     BUILTIN_TEXT_WORKFLOW_MODELS,
     evaluateModelAvailability,
+    getModelShortName,
     textQwen35Profile,
 } from "@/services/api/models";
 import {
@@ -11,10 +12,12 @@ import {
 import { CanvasNodeType, type CanvasNodeData } from "@/types/canvas";
 
 describe("TextModelPicker Data Contract & Unified Qwen-3.5 Multimodal Constraints", () => {
-    it("BUILTIN_TEXT_WORKFLOW_MODELS registers unified Qwen-3.5 multimodal model", () => {
+    it("BUILTIN_TEXT_WORKFLOW_MODELS registers unified Qwen-3.5 multimodal model with short name", () => {
         expect(BUILTIN_TEXT_WORKFLOW_MODELS).toHaveLength(1);
         const ids = BUILTIN_TEXT_WORKFLOW_MODELS.map((m) => m.id);
         expect(ids).toContain("text-qwen-35");
+        expect(textQwen35Profile.shortName).toBe("Qwen-3.5");
+        expect(getModelShortName(textQwen35Profile)).toBe("Qwen-3.5");
         expect(textQwen35Profile.capabilityConfig.references.minImages).toBe(0);
         expect(textQwen35Profile.capabilityConfig.references.maxImages).toBe(1);
         expect(textQwen35Profile.capabilityConfig.textConfig).toBeUndefined();

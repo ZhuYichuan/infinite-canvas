@@ -354,7 +354,7 @@ export function CanvasNodePromptPanel({
                                 modelId={node.metadata?.modelId || (node.metadata?.workflowId ? resolveModelIdFromWorkflowId(node.metadata.workflowId) : undefined) || config.imageModel || "image-qwen-2.1"}
                                 config={config}
                                 placement="topLeft"
-                                buttonClassName="!h-10 min-w-0 !max-w-[160px] !justify-start !rounded-full !px-3"
+                                buttonClassName="!h-10 min-w-0 !max-w-[200px] !justify-start !rounded-full !px-3"
                                 onConfigChange={(key, value) => onConfigChange(node.id, key === "count" ? { count: Number(value) || 1 } : { [key]: value })}
                                 onMissingConfig={() => openConfigDialog(true)}
                                 onOpenChange={handleSettingsOpenChange}
@@ -392,7 +392,7 @@ export function CanvasNodePromptPanel({
                                     onConfigChange(node.id, patch);
                                 }}
                                 config={config}
-                                buttonClassName="!h-10 min-w-0 !max-w-[160px] !justify-start !rounded-full !px-3"
+                                buttonClassName="!h-10 min-w-0 !max-w-[200px] !justify-start !rounded-full !px-3"
                                 onConfigChange={(key, value) => onConfigChange(node.id, videoConfigPatch(key, value, config, node.metadata?.modelId))}
                                 onOpenChange={handleSettingsOpenChange}
                             />
@@ -419,7 +419,7 @@ export function CanvasNodePromptPanel({
                             <CanvasAudioSettingsPopover
                                 config={config}
                                 modelId={node.metadata?.modelId || (node.metadata?.workflowId ? resolveModelIdFromWorkflowId(node.metadata.workflowId) : undefined) || "audio-minimax-music-3"}
-                                buttonClassName="!h-10 min-w-0 !max-w-[160px] !justify-start !rounded-full !px-3"
+                                buttonClassName="!h-10 min-w-0 !max-w-[200px] !justify-start !rounded-full !px-3"
                                 onConfigChange={(key, value) => onConfigChange(node.id, audioConfigPatch(key, value))}
                                 onOpenChange={handleSettingsOpenChange}
                             />
@@ -450,7 +450,7 @@ export function CanvasNodePromptPanel({
                                 onParamChange={(patch) => onConfigChange(node.id, patch)}
                                 config={config}
                                 count={node.metadata?.textCount || 1}
-                                buttonClassName="!h-10 min-w-0 !max-w-[160px] !justify-start !rounded-full !px-3"
+                                buttonClassName="!h-10 min-w-0 !max-w-[200px] !justify-start !rounded-full !px-3"
                                 onCountChange={(textCount) => onConfigChange(node.id, { textCount })}
                                 onOpenChange={handleSettingsOpenChange}
                             />

@@ -3,6 +3,7 @@ import {
     BUILTIN_IMAGE_WORKFLOW_MODELS,
     evaluateModelAvailability,
     getModelProfile,
+    getModelShortName,
     imageFlux2DevProfile,
     imageQwen21Profile,
     imageQwenInpaintProfile,
@@ -10,13 +11,19 @@ import {
 } from "@/services/api/models";
 
 describe("ImageModelPicker Data Contract & Constraints", () => {
-    it("BUILTIN_IMAGE_WORKFLOW_MODELS registers exactly 4 native image models", () => {
+    it("BUILTIN_IMAGE_WORKFLOW_MODELS registers exactly 4 native image models with short names", () => {
         expect(BUILTIN_IMAGE_WORKFLOW_MODELS).toHaveLength(4);
         const ids = BUILTIN_IMAGE_WORKFLOW_MODELS.map((m) => m.id);
         expect(ids).toContain("image-qwen-2.1");
         expect(ids).toContain("image-z-turbo");
         expect(ids).toContain("image-flux2-dev");
         expect(ids).toContain("image-qwen-inpaint");
+
+        BUILTIN_IMAGE_WORKFLOW_MODELS.forEach((model) => {
+            expect(model.shortName).toBeDefined();
+            expect(model.shortName?.length).toBeGreaterThan(0);
+            expect(getModelShortName(model)).toBe(model.shortName);
+        });
     });
 
     it("evaluates Z-Image Turbo availability (rejects connected images)", () => {

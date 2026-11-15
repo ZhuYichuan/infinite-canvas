@@ -75,6 +75,7 @@ export interface ModelSupportedTools {
 export interface BaseModelProfile {
     id: string;
     name: string;
+    shortName?: string;
     capability: ModelCapabilityType;
     category: ModelCategoryType;
     steps?: number;

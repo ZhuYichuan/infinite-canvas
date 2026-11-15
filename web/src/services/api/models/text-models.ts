@@ -10,6 +10,7 @@ import type { WorkflowModelProfile } from "./types";
 export const textQwen35Profile: WorkflowModelProfile = {
     id: "text-qwen-35",
     name: "Qwen-3.5",
+    shortName: "Qwen-3.5",
     capability: "text",
     protocol: "comfyui",
     category: "text",

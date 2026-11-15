@@ -68,6 +68,7 @@ const OMNI_SLOT_MAPPING = {
 export const videoMinimaxH3OmniFp8PdmdProfile: WorkflowModelProfile = {
     id: "omni-video-minimax-h3-fp8-4step-pdmd",
     name: "MiniMax H3 全能 (FP8 4步 PDMD)",
+    shortName: "H3 全能 · 4步 PDMD",
     capability: "video",
     protocol: "comfyui",
     category: "omniVideo",
@@ -113,6 +114,7 @@ export const videoMinimaxH3OmniFp8PdmdProfile: WorkflowModelProfile = {
 export const videoMinimaxH3OmniFp8Profile: WorkflowModelProfile = {
     id: "omni-video-minimax-h3-fp8",
     name: "MiniMax H3 全能 (FP8 20步)",
+    shortName: "H3 全能 · 20步",
     capability: "video",
     protocol: "comfyui",
     category: "omniVideo",
@@ -159,6 +161,7 @@ export const videoMinimaxH3OmniFp8Profile: WorkflowModelProfile = {
 export const videoMinimaxH3OmniInt8PdmdProfile: WorkflowModelProfile = {
     id: "omni-video-minimax-h3-int8-4step-pdmd",
     name: "MiniMax H3 全能 (INT8 4步 PDMD)",
+    shortName: "H3 全能 · INT8 4步",
     capability: "video",
     protocol: "comfyui",
     category: "omniVideo",
@@ -204,6 +207,7 @@ export const videoMinimaxH3OmniInt8PdmdProfile: WorkflowModelProfile = {
 export const videoMinimaxH3OmniInt8PikaProfile: WorkflowModelProfile = {
     id: "omni-video-minimax-h3-int8-6step-pika",
     name: "MiniMax H3 全能 (INT8 6步 Pika)",
+    shortName: "H3 全能 · 6步 Pika",
     capability: "video",
     protocol: "comfyui",
     category: "omniVideo",
@@ -250,6 +254,7 @@ export const videoMinimaxH3OmniInt8PikaProfile: WorkflowModelProfile = {
 export const videoMinimaxH3OmniInt8SelfLiftProfile: WorkflowModelProfile = {
     id: "omni-video-minimax-h3-int8-6step-selflift",
     name: "MiniMax H3 全能 (INT8 6步 SelfLift)",
+    shortName: "H3 全能 · 6步 SelfLift",
     capability: "video",
     protocol: "comfyui",
     category: "omniVideo",

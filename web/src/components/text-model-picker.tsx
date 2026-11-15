@@ -6,12 +6,14 @@ import {
     BUILTIN_TEXT_WORKFLOW_MODELS,
     evaluateModelAvailability,
     getModelProfile,
+    getModelShortName,
     textQwen35Profile,
     type WorkflowModelProfile,
 } from "@/services/api/models";
 import { canvasThemes } from "@/lib/canvas-theme";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { getDefaultWorkflow, useEffectiveConfig } from "@/stores/use-config-store";
+import { ModelPickerTooltipContent } from "@/components/model-picker-tooltip";
 
 export type TextModelPickerProps = {
     channelId?: string;
@@ -176,44 +178,57 @@ export function TextModelPicker({
         });
     }, [activeProfile, connectedImages, connectedVideos, connectedAudios, promptText, activeChannel]);
 
+    const channelIndex = useMemo(() => {
+        return channels.findIndex((c) => c.id === activeChannel.id);
+    }, [channels, activeChannel.id]);
+
     return (
-        <Cascader
-            value={cascaderValue}
-            options={options}
-            onChange={handleCascaderChange}
-            expandTrigger="hover"
-            disabled={disabled}
-            allowClear={false}
-            popupClassName="canvas-model-picker-dropdown"
-            className={`canvas-compact-control !h-8 !rounded-full !text-xs ${className}`}
-            style={{
-                background: theme.node.fill,
-                borderColor: activeAvailability.isAvailable ? theme.node.stroke : "#f59e0b",
-                color: theme.node.text,
-            }}
-            displayRender={() => (
-                <div className="flex items-center gap-1.5 truncate max-w-[170px]">
-                    {getModelIcon(activeProfile.id)}
-                    <span className="font-semibold text-xs truncate">{activeProfile.name}</span>
-                    {!activeAvailability.isAvailable && (
-                        <Tooltip
-                            title={
-                                <div className="space-y-1 text-xs">
-                                    <div className="font-semibold text-amber-300">当前不可用：</div>
-                                    {activeAvailability.reasons.map((r, i) => (
-                                        <div key={i} className="flex items-start gap-1">
-                                            <span className="text-amber-400">•</span>
-                                            <span>{r}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            }
-                        >
-                            <AlertTriangle className="size-3 text-amber-500 shrink-0" />
-                        </Tooltip>
-                    )}
-                </div>
-            )}
-        />
+        <Tooltip
+            title={
+                <ModelPickerTooltipContent
+                    profile={activeProfile}
+                    channel={activeChannel}
+                    availability={activeAvailability}
+                />
+            }
+            placement="top"
+            mouseEnterDelay={0.4}
+        >
+            <Cascader
+                value={cascaderValue}
+                options={options}
+                onChange={handleCascaderChange}
+                expandTrigger="hover"
+                disabled={disabled}
+                allowClear={false}
+                popupClassName="canvas-model-picker-dropdown"
+                className={`canvas-compact-control !h-8 !rounded-full !text-xs ${className}`}
+                style={{
+                    background: theme.node.fill,
+                    borderColor: activeAvailability.isAvailable ? theme.node.stroke : "#f59e0b",
+                    color: theme.node.text,
+                }}
+                displayRender={() => {
+                    const badgeLabel = channelIndex >= 0 ? `H${channelIndex + 1}` : "H";
+                    return (
+                        <div className="flex items-center gap-1.5 truncate max-w-[170px]">
+                            {channels.length > 1 && (
+                                <span
+                                    title={`算力主机: ${activeChannel?.name || "ComfyUI"}`}
+                                    className="shrink-0 px-1 py-0.5 rounded text-[10px] leading-none bg-blue-500/15 text-blue-500 font-mono font-medium"
+                                >
+                                    {badgeLabel}
+                                </span>
+                            )}
+                            {getModelIcon(activeProfile.id)}
+                            <span className="font-semibold text-xs truncate">{getModelShortName(activeProfile)}</span>
+                            {!activeAvailability.isAvailable && (
+                                <AlertTriangle className="size-3 text-amber-500 shrink-0" />
+                            )}
+                        </div>
+                    );
+                }}
+            />
+        </Tooltip>
     );
 }

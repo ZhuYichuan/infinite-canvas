@@ -121,6 +121,7 @@ export function parseImageSizeTierAndRatio(sizeStr?: string): { tier: ImageResol
 export const imageQwen21Profile: WorkflowModelProfile = {
     id: "image-qwen-2.1",
     name: "Qwen-Image 2.1 全能",
+    shortName: "Qwen 2.1 全能",
     capability: "image",
     protocol: "comfyui",
     category: "t2i",
@@ -164,6 +165,7 @@ export const imageQwen21Profile: WorkflowModelProfile = {
 export const imageZTurboProfile: WorkflowModelProfile = {
     id: "image-z-turbo",
     name: "Z-Image Turbo 极速",
+    shortName: "Z-Image Turbo",
     capability: "image",
     protocol: "comfyui",
     category: "t2i",
@@ -207,6 +209,7 @@ export const imageZTurboProfile: WorkflowModelProfile = {
 export const imageFlux2DevProfile: WorkflowModelProfile = {
     id: "image-flux2-dev",
     name: "Flux2.Dev 垫图与双图融合",
+    shortName: "Flux2.Dev",
     capability: "image",
     protocol: "comfyui",
     category: "i2i",
@@ -252,6 +255,7 @@ export const imageFlux2DevProfile: WorkflowModelProfile = {
 export const imageQwenInpaintProfile: WorkflowModelProfile = {
     id: "image-qwen-inpaint",
     name: "Qwen-Image 局部编辑",
+    shortName: "Qwen 局部编辑",
     capability: "image",
     protocol: "comfyui",
     category: "inpaint",

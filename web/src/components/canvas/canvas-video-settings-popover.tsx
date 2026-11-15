@@ -95,9 +95,17 @@ export function CanvasVideoSettingsPopover({
     return (
         <>
             <span ref={buttonRef} className="inline-flex min-w-0" onMouseDown={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
-                <Button size="small" type="text" className={buttonClassName || "!h-8 !max-w-[230px] !justify-start !rounded-full !px-2.5"} style={{ background: theme.node.fill, color: theme.node.text }} icon={<Settings2 className="size-3.5" />} onClick={() => updateOpen(!open)}>
+                <Button
+                    size="small"
+                    type="text"
+                    title={`视频参数: ${currentMode === "frame" ? "首尾帧" : "全能参考"} · ${videoSizeLabel(currentSize, profile)} · ${videoSecondsLabel(currentDuration, profile)}`}
+                    className={buttonClassName || "!h-8 !max-w-[230px] !justify-start !rounded-full !px-2.5"}
+                    style={{ background: theme.node.fill, color: theme.node.text }}
+                    icon={<Settings2 className="size-3.5" />}
+                    onClick={() => updateOpen(!open)}
+                >
                     <span className="truncate">
-                        {currentMode === "frame" ? "首尾帧" : "全能参考"} · {videoSizeLabel(currentSize, profile)} · {videoSecondsLabel(currentDuration, profile)}
+                        {videoSizeLabel(currentSize, profile)} · {videoSecondsLabel(currentDuration, profile)}
                     </span>
                 </Button>
             </span>
