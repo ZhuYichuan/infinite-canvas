@@ -97,8 +97,9 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
         try {
             if (onCancelTask) {
                 onCancelTask(item.nodeId);
+            } else {
+                await taskEngine.cancelTask(item.taskId, effectiveChannel);
             }
-            await taskEngine.cancelTask(item.taskId, effectiveChannel);
             message.info(t("canvas.taskCenter.taskCancelled"));
         } catch {
             message.error(t("canvas.taskCenter.cancelFailed", "取消任务失败"));

@@ -5,7 +5,7 @@ import { Group, Video } from "lucide-react";
 import { saveAs } from "file-saver";
 import { useTranslation } from "react-i18next";
 
-import { requestEdit, requestGeneration, requestImageQuestion } from "@/services/api/image";
+import { requestImageQuestion } from "@/services/api/image";
 import { taskEngine } from "@/services/api/task";
 import { useTaskStore, type TaskItemRecord } from "@/stores/canvas/use-task-store";
 import { generateRandomSeed, validateVideoToolInputs } from "@/services/api/comfyui";
@@ -3066,17 +3066,42 @@ function InfiniteCanvasPage() {
             setDialogNodeId(childId);
             const controller = startGenerationRequest(childId, node.id, childId);
             try {
-                const image = await requestEdit(
-                    generationConfig,
+                const snapshot = await taskEngine.submitNodeTask({
+                    nodeId: childId,
+                    config: generationConfig,
                     prompt,
-                    [source],
-                    { id: `${node.id}-mask`, name: "mask.png", type: "image/png", dataUrl: payload.maskDataUrl },
-                    {
+                    mode: "image",
+                    references: [
+                        { id: source.id, type: "image", dataUrl: source.dataUrl, url: source.url, width: source.width, height: source.height },
+                        { id: `${node.id}-mask`, type: "mask", dataUrl: payload.maskDataUrl, name: "mask.png" },
+                    ],
+                    options: {
                         signal: controller.signal,
-                        onProgress: (status, detail) => setNodes((prev) => updateNodeGenerationProgress(prev, childId, status, detail)),
+                        onProgress: (snap) => {
+                            setNodes((prev) =>
+                                updateNodeGenerationProgress(prev, childId, snap.phase, {
+                                    progressPct: snap.progressPct,
+                                    progressNodeClassType: snap.progressNode?.classType,
+                                    progressNodeStep: snap.progressNode?.step,
+                                    progressNodeSteps: snap.progressNode?.steps,
+                                    queuePosition: snap.queuePosition,
+                                    jobId: snap.jobId,
+                                }),
+                            );
+                        },
                     },
-                ).then((items) => items[0]);
-                const uploaded = await uploadImage(image.dataUrl);
+                    metadata: {
+                        nodeTitle: node.title,
+                        nodeType: CanvasNodeType.Image,
+                        modelName: generationConfig.model,
+                        promptDigest: prompt.slice(0, 60),
+                    },
+                });
+                const artifact = snapshot.artifacts?.find((a) => a.type === "image") || snapshot.artifacts?.[0];
+                if (!artifact || !("url" in artifact) || !artifact.url) {
+                    throw new Error(snapshot.error || t("canvas.projectPage.maskFailed"));
+                }
+                const uploaded = await uploadImage(artifact.url);
                 const size = fitNodeSize(uploaded.width, uploaded.height, node.width, node.height);
                 setNodes((prev) => prev.map((item) => (item.id === childId ? { ...item, width: size.width, height: size.height, metadata: { ...item.metadata, ...imageMetadata(uploaded), prompt, ...generationMetadata } } : item)));
             } catch (error) {
@@ -3453,12 +3478,47 @@ function InfiniteCanvasPage() {
                     const onProgress = (status: string, detail?: NodeGenerationProgressDetail) => {
                         setNodes((prev) => updateNodeGenerationProgress(prev, nodeId, status, detail));
                     };
-                    const image = refs.length
-                        ? await requestEdit({ ...generationConfig, count: "1" }, context.prompt, refs, undefined, { signal: controller.signal, seed: nextSeed, onProgress }).then((items) => items[0])
-                        : await requestGeneration({ ...generationConfig, count: "1" }, context.prompt, { signal: controller.signal, seed: nextSeed, onProgress }).then((items) => items[0]);
-                    const uploaded = await uploadImage(image.dataUrl);
+                    const snapshot = await taskEngine.submitNodeTask({
+                        nodeId,
+                        config: generationConfig,
+                        prompt: context.prompt,
+                        mode: "image",
+                        seed: nextSeed,
+                        references: refs.map((ref) => ({
+                            id: ref.id,
+                            type: "image",
+                            dataUrl: ref.dataUrl,
+                            url: ref.url,
+                            width: ref.width,
+                            height: ref.height,
+                        })),
+                        options: {
+                            signal: controller.signal,
+                            onProgress: (snap) => {
+                                onProgress(snap.phase, {
+                                    progressPct: snap.progressPct,
+                                    progressNodeClassType: snap.progressNode?.classType,
+                                    progressNodeStep: snap.progressNode?.step,
+                                    progressNodeSteps: snap.progressNode?.steps,
+                                    queuePosition: snap.queuePosition,
+                                    jobId: snap.jobId,
+                                });
+                            },
+                        },
+                        metadata: {
+                            nodeTitle: sourceNode.title,
+                            nodeType: sourceNode.type,
+                            modelName: generationConfig.model,
+                            promptDigest: scene.slice(0, 60),
+                        },
+                    });
+                    const artifact = snapshot.artifacts?.find((a) => a.type === "image") || snapshot.artifacts?.[0];
+                    if (!artifact || !("url" in artifact) || !artifact.url) {
+                        throw new Error(snapshot.error || t("canvas.projectPage.generationFailed"));
+                    }
+                    const uploaded = await uploadImage(artifact.url);
                     setNodes((prev) =>
-                        prev.map((node) => (node.id === nodeId ? { ...node, metadata: { ...node.metadata, ...imageMetadata(uploaded), prompt: scene, composerContent: undefined, model: generationConfig.model, status: NODE_STATUS_SUCCESS, errorDetails: undefined, seed: image.seed ?? nextSeed } } : node)),
+                        prev.map((node) => (node.id === nodeId ? { ...node, metadata: { ...node.metadata, ...imageMetadata(uploaded), prompt: scene, composerContent: undefined, model: generationConfig.model, status: NODE_STATUS_SUCCESS, errorDetails: undefined, seed: nextSeed } } : node)),
                     );
                     setDialogNodeId(null);
                 } catch (error) {
@@ -3639,18 +3699,47 @@ function InfiniteCanvasPage() {
                                 const handleBatchProgress = (status: string, detail?: NodeGenerationProgressDetail) => {
                                     setNodes((prev) => updateNodeGenerationProgress(prev, rootId, status, detail, imageId));
                                 };
-                                const image = referenceImages.length
-                                    ? await requestEdit({ ...generationConfig, count: "1" }, effectivePrompt, referenceImages, undefined, {
-                                          signal: controller.signal,
-                                          seed: slotSeed,
-                                          onProgress: handleBatchProgress,
-                                      }).then((items) => items[0])
-                                    : await requestGeneration({ ...generationConfig, count: "1" }, effectivePrompt, {
-                                          signal: controller.signal,
-                                          seed: slotSeed,
-                                          onProgress: handleBatchProgress,
-                                      }).then((items) => items[0]);
-                                const uploaded = await uploadImage(image.dataUrl);
+                                const snapshot = await taskEngine.submitNodeTask({
+                                    nodeId: rootId,
+                                    config: generationConfig,
+                                    prompt: effectivePrompt,
+                                    mode: "image",
+                                    size: targetSize ? { width: targetSize.width, height: targetSize.height } : undefined,
+                                    seed: slotSeed,
+                                    references: referenceImages.map((ref) => ({
+                                        id: ref.id,
+                                        type: "image",
+                                        dataUrl: ref.dataUrl,
+                                        url: ref.url,
+                                        width: ref.width,
+                                        height: ref.height,
+                                    })),
+                                    options: {
+                                        signal: controller.signal,
+                                        onProgress: (snap) => {
+                                            handleBatchProgress(snap.phase, {
+                                                progressPct: snap.progressPct,
+                                                progressNodeClassType: snap.progressNode?.classType,
+                                                progressNodeStep: snap.progressNode?.step,
+                                                progressNodeSteps: snap.progressNode?.steps,
+                                                queuePosition: snap.queuePosition,
+                                                jobId: snap.jobId,
+                                            });
+                                        },
+                                    },
+                                    metadata: {
+                                        nodeTitle: rootNode.title,
+                                        nodeType: mode,
+                                        modelName: generationConfig.model,
+                                        promptDigest: effectivePrompt.slice(0, 60),
+                                    },
+                                });
+
+                                const artifact = snapshot.artifacts?.find((a) => a.type === "image") || snapshot.artifacts?.[0];
+                                if (!artifact || !("url" in artifact) || !artifact.url) {
+                                    throw new Error(snapshot.error || t("canvas.projectPage.generationFailed"));
+                                }
+                                const uploaded = await uploadImage(artifact.url);
                                 const item: CanvasNodeImage = {
                                     id: imageId,
                                     status: NODE_STATUS_SUCCESS,
@@ -3660,7 +3749,7 @@ function InfiniteCanvasPage() {
                                     naturalHeight: uploaded.height,
                                     bytes: uploaded.bytes,
                                     mimeType: uploaded.mimeType,
-                                    seed: image.seed ?? slotSeed,
+                                    seed: slotSeed,
                                 };
                                 setNodes((prev) =>
                                     prev.map((node) => {
@@ -3694,13 +3783,13 @@ function InfiniteCanvasPage() {
                                                 mimeType: item.mimeType,
                                                 images,
                                                 primaryImageId: imageId,
-                                                seed: image.seed ?? slotSeed,
+                                                seed: slotSeed,
                                             },
                                         };
                                     }),
                                 );
                                 hasSuccess = true;
-                                if (isConfigNode) setNodes((prev) => prev.map((node) => (node.id === nodeId ? { ...node, metadata: { ...node.metadata, seed: image.seed ?? slotSeed } } : node)));
+                                if (isConfigNode) setNodes((prev) => prev.map((node) => (node.id === nodeId ? { ...node, metadata: { ...node.metadata, seed: slotSeed } } : node)));
                                 return true;
                             } catch (error) {
                                 if (isGenerationCanceled(error)) return false;
@@ -4441,18 +4530,45 @@ function InfiniteCanvasPage() {
                     const handleRetryProgress = (status: string, detail?: NodeGenerationProgressDetail) => {
                         setNodes((prev) => updateNodeGenerationProgress(prev, node.id, status, detail, imageId));
                     };
-                    const image = useEdit
-                        ? await requestEdit(generationConfig, prompt, referenceImages, undefined, {
-                              signal: controller.signal,
-                              jobId: resumeJobId,
-                              onProgress: handleRetryProgress,
-                          }).then((items) => items[0])
-                        : await requestGeneration(generationConfig, prompt, {
-                              signal: controller.signal,
-                              jobId: resumeJobId,
-                              onProgress: handleRetryProgress,
-                          }).then((items) => items[0]);
-                    const uploadedImage = await uploadImage(image.dataUrl);
+                    const snapshot = await taskEngine.submitNodeTask({
+                        nodeId: node.id,
+                        config: generationConfig,
+                        prompt,
+                        mode: "image",
+                        references: referenceImages.map((ref) => ({
+                            id: ref.id,
+                            type: "image",
+                            dataUrl: ref.dataUrl,
+                            url: ref.url,
+                            width: ref.width,
+                            height: ref.height,
+                        })),
+                        options: {
+                            signal: controller.signal,
+                            onProgress: (snap) => {
+                                handleRetryProgress(snap.phase, {
+                                    progressPct: snap.progressPct,
+                                    progressNodeClassType: snap.progressNode?.classType,
+                                    progressNodeStep: snap.progressNode?.step,
+                                    progressNodeSteps: snap.progressNode?.steps,
+                                    queuePosition: snap.queuePosition,
+                                    jobId: snap.jobId,
+                                });
+                            },
+                        },
+                        metadata: {
+                            nodeTitle: node.title,
+                            nodeType: node.type,
+                            modelName: generationConfig.model,
+                            promptDigest: prompt.slice(0, 60),
+                        },
+                    });
+
+                    const artifact = snapshot.artifacts?.find((a) => a.type === "image") || snapshot.artifacts?.[0];
+                    if (!artifact || !("url" in artifact) || !artifact.url) {
+                        throw new Error(snapshot.error || t("canvas.projectPage.generationFailed"));
+                    }
+                    const uploadedImage = await uploadImage(artifact.url);
                     const imageConfig = NODE_DEFAULT_SIZE[CanvasNodeType.Image];
                     const retryImage: CanvasNodeImage = {
                         id: imageId || node.metadata?.primaryImageId || nanoid(),
@@ -4463,9 +4579,9 @@ function InfiniteCanvasPage() {
                         naturalHeight: uploadedImage.height,
                         bytes: uploadedImage.bytes,
                         mimeType: uploadedImage.mimeType,
-                        ...(image.seed !== undefined ? { seed: image.seed } : {}),
+                        ...(snapshot.raw && typeof (snapshot.raw as { seed?: number }).seed === "number" ? { seed: (snapshot.raw as { seed: number }).seed } : {}),
                     };
-                    const generationMetadata = buildImageGenerationMetadata(useEdit ? "edit" : "generation", generationConfig, saved.count || 1, referenceImages, image.seed);
+                    const generationMetadata = buildImageGenerationMetadata(useEdit ? "edit" : "generation", generationConfig, saved.count || 1, referenceImages, retryImage.seed);
                     setNodes((prev) =>
                         prev.map((item) => {
                             if (item.id !== node.id) return item;
@@ -4495,7 +4611,7 @@ function InfiniteCanvasPage() {
                                     generationReferences: saved.generationReferences,
                                     generationOriginNodeId: saved.generationOriginNodeId,
                                     count: saved.count || 1,
-                                    ...(image.seed !== undefined ? { seed: image.seed } : {}),
+                                    ...(retryImage.seed !== undefined ? { seed: retryImage.seed } : {}),
                                 },
                             };
                         }),

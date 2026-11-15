@@ -1,16 +1,44 @@
-import type { ModelChannel } from "@/stores/use-config-store";
+import { resolveModelChannel, type AiConfig, type ModelChannel } from "@/stores/use-config-store";
 import type { WorkflowModelProfile } from "../models/types";
-import { validateModelExecution } from "../models";
+import {
+    BUILTIN_IMAGE_WORKFLOW_MODELS,
+    BUILTIN_VIDEO_WORKFLOW_MODELS,
+    BUILTIN_TEXT_WORKFLOW_MODELS,
+    BUILTIN_AUDIO_WORKFLOW_MODELS_LIST,
+    getModelProfile,
+    validateModelExecution,
+} from "../models";
 import { getTaskDriver } from "./registry";
 import { TaskExecutionError } from "./errors";
 import type {
     TaskPollOptions,
+    TaskResourceReference,
     TaskSnapshot,
     TaskSubmissionParams,
     TaskSubmitOptions,
 } from "./types";
 import { useTaskStore } from "@/stores/canvas/use-task-store";
 import { resumeTask } from "./resume";
+
+export interface SubmitNodeTaskParams {
+    nodeId: string;
+    config: AiConfig;
+    prompt: string;
+    mode?: "image" | "video" | "text" | "audio" | string;
+    size?: { width: number; height: number; aspectRatio?: string };
+    seed?: number;
+    count?: number;
+    duration?: number;
+    references?: TaskResourceReference[];
+    options?: TaskSubmitOptions;
+    metadata?: {
+        nodeTitle?: string;
+        nodeType?: string;
+        modelName?: string;
+        promptDigest?: string;
+    };
+    profile?: WorkflowModelProfile;
+}
 
 export interface SubmitTaskRequest {
     nodeId: string;
@@ -142,6 +170,77 @@ export class TaskEngine {
     }
 
     /**
+     * 画布节点统一生成提交接缝：
+     * 依据配置与模态自动解析渠道与模型 Profile，执行前置 DSL 校验并派发至协议驱动，
+     * 全流程自动向 useTaskStore 写入 TaskItemRecord 与流式快照更新。
+     */
+    async submitNodeTask(params: SubmitNodeTaskParams): Promise<TaskSnapshot> {
+        const {
+            nodeId,
+            config,
+            prompt,
+            mode = "image",
+            size,
+            seed,
+            count,
+            duration,
+            references = [],
+            options,
+            metadata,
+            profile: explicitProfile,
+        } = params;
+
+        const customModel = metadata?.modelName || (mode === "video" ? config.videoModel : mode === "audio" ? config.audioModel : mode === "text" ? config.textModel : config.imageModel) || config.model;
+        const channel = resolveModelChannel(config, customModel);
+        if (!channel) {
+            throw new TaskExecutionError("未找到有效的模型渠道配置", "execution_failed");
+        }
+
+        const profile = explicitProfile || getModelProfile(customModel) || this.resolveFallbackProfile(mode, customModel);
+        if (!profile) {
+            throw new TaskExecutionError(`未找到模型 ${customModel || mode} 的能力描述 Profile`, "execution_failed");
+        }
+
+        return this.submitTask({
+            nodeId,
+            profile,
+            params: {
+                prompt,
+                size,
+                seed,
+                count,
+                duration,
+                references,
+            },
+            channel,
+            options,
+            metadata: {
+                nodeTitle: metadata?.nodeTitle,
+                nodeType: metadata?.nodeType || mode,
+                modelName: metadata?.modelName || profile.name,
+                promptDigest: metadata?.promptDigest || (prompt ? prompt.slice(0, 60) : undefined),
+            },
+        });
+    }
+
+    private resolveFallbackProfile(mode: string, modelName?: string): WorkflowModelProfile {
+        const cleanName = modelName?.replace(/^.*::/, "") || "";
+        const base = mode === "video"
+            ? BUILTIN_VIDEO_WORKFLOW_MODELS[0]
+            : mode === "audio"
+              ? BUILTIN_AUDIO_WORKFLOW_MODELS_LIST[0]
+              : mode === "text"
+                ? BUILTIN_TEXT_WORKFLOW_MODELS[0]
+                : BUILTIN_IMAGE_WORKFLOW_MODELS[0];
+        if (!cleanName) return base;
+        return {
+            ...base,
+            id: cleanName,
+            name: cleanName,
+        };
+    }
+
+    /**
      * 重试任务
      */
     async retryTask(req: SubmitTaskRequest): Promise<TaskSnapshot> {
@@ -151,14 +250,14 @@ export class TaskEngine {
     /**
      * 取消指定任务
      */
-    async cancelTask(taskId: string, channel: ModelChannel, protocol?: string): Promise<void> {
+    async cancelTask(taskId: string, channel: ModelChannel): Promise<void> {
         const controller = this.activeControllers.get(taskId);
         if (controller) {
             controller.abort();
             this.activeControllers.delete(taskId);
         }
 
-        const driver = getTaskDriver(protocol || channel.apiFormat);
+        const driver = getTaskDriver(channel.apiFormat || "comfyui");
         if (driver?.cancel) {
             try {
                 await driver.cancel(taskId, channel);
@@ -180,20 +279,35 @@ export class TaskEngine {
     /**
      * 通过节点标识取消对应任务
      */
-    async cancelTaskByNodeId(nodeId: string, channel: ModelChannel, protocol?: string): Promise<void> {
+    async cancelTaskByNodeId(nodeId: string, channel?: ModelChannel): Promise<void> {
+        // 先尝试通过内存中的 activeControllers 直接中断
+        for (const [jobId, controller] of this.activeControllers.entries()) {
+            if (jobId === nodeId) {
+                controller.abort();
+                this.activeControllers.delete(jobId);
+            }
+        }
+
         const taskId = useTaskStore.getState().nodeTaskMap[nodeId];
         if (taskId) {
-            await this.cancelTask(taskId, channel, protocol);
+            const controller = this.activeControllers.get(taskId);
+            if (controller) {
+                controller.abort();
+                this.activeControllers.delete(taskId);
+            }
+            if (channel) {
+                await this.cancelTask(taskId, channel);
+            }
         }
     }
 
     /**
      * 批量取消所有活跃任务
      */
-    async cancelAllTasks(channel: ModelChannel, protocol?: string): Promise<void> {
+    async cancelAllTasks(channel: ModelChannel): Promise<void> {
         const activeIds = Array.from(this.activeControllers.keys());
         await Promise.allSettled(
-            activeIds.map((taskId) => this.cancelTask(taskId, channel, protocol)),
+            activeIds.map((taskId) => this.cancelTask(taskId, channel)),
         );
     }
 

@@ -55,6 +55,39 @@ vi.mock("@/pages/canvas/hooks/use-plugin-host", () => ({ usePluginHost: () => ({
 vi.mock("@/services/api/image", () => ({ requestGeneration: harness.requestImage, requestEdit: harness.requestImage, requestImageQuestion: harness.requestText }));
 vi.mock("@/services/api/video", () => ({ requestVideoGeneration: harness.requestVideo, storeGeneratedVideo: harness.storeVideo }));
 vi.mock("@/services/api/audio", () => ({ requestAudioGeneration: harness.requestAudio, storeGeneratedAudio: vi.fn() }));
+vi.mock("@/services/api/task", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/services/api/task")>();
+    return {
+        ...actual,
+        taskEngine: {
+            ...actual.taskEngine,
+            submitNodeTask: async (params: any) => {
+                const results = await harness.requestImage(params.config, params.prompt, {
+                    ...params.options,
+                    signal: params.options?.signal,
+                    onProgress: (status: string, detail?: any) => {
+                        params.options?.onProgress?.({
+                            jobId: detail?.jobId,
+                            phase: status === "submitted" ? ("submitted" as any) : status === "pending" ? "pending" : "running",
+                            progressPct: detail?.progressPct,
+                            progressNode: detail?.progressNodeClassType ? {
+                                classType: detail.progressNodeClassType,
+                                step: detail.progressNodeStep,
+                                steps: detail.progressNodeSteps,
+                            } : undefined,
+                            queuePosition: detail?.queuePosition,
+                        });
+                    },
+                });
+                return {
+                    jobId: "mock-job",
+                    phase: "success",
+                    artifacts: (results || []).map((it: any) => ({ type: "image", url: it.dataUrl || "data:image/png;base64,AA==" })),
+                };
+            },
+        },
+    };
+});
 vi.mock("@/services/image-storage", async (original) => {
     const actual = await original<typeof import("@/services/image-storage")>();
     return {

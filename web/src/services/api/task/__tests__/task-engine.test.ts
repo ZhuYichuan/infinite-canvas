@@ -3,7 +3,7 @@ import { taskEngine, TaskEngine } from "../engine";
 import { registerTaskDriver, resetTaskDrivers } from "../registry";
 import type { TaskLifecycleDriver, TaskSnapshot, TaskSubmissionParams } from "../types";
 import type { ComfyuiModelProfile } from "@/services/api/models/types";
-import type { ModelChannel } from "@/stores/use-config-store";
+import { defaultConfig, type AiConfig, type ModelChannel } from "@/stores/use-config-store";
 import { useTaskStore } from "@/stores/canvas/use-task-store";
 import { TaskExecutionError } from "../errors";
 
@@ -299,5 +299,40 @@ describe("TaskEngine", () => {
         const s2 = useTaskStore.getState().getTaskSnapshot("long-2");
         expect(s1?.phase).toBe("cancelled");
         expect(s2?.phase).toBe("cancelled");
+    });
+
+    it("submits canvas node generation via submitNodeTask and resolves channel and profile automatically", async () => {
+        registerTaskDriver("comfyui", inMemoryDriver);
+
+        const config: AiConfig = {
+            ...defaultConfig,
+            channels: [mockChannel],
+            channelId: "mock-channel",
+            imageModel: "mock-model",
+        };
+
+        const result = await taskEngine.submitNodeTask({
+            nodeId: "node-canvas-1",
+            config,
+            prompt: "a majestic mountain",
+            mode: "image",
+            profile: mockProfile,
+            references: [
+                { id: "ref-1", type: "image", url: "http://example.com/ref.png" },
+            ],
+            metadata: {
+                nodeTitle: "Image 1",
+                modelName: "mock-model",
+            },
+        });
+
+        expect(result.phase).toBe("success");
+        expect(result.artifacts).toHaveLength(1);
+        expect(result.artifacts?.[0].url).toBe("http://test.com/out.png");
+
+        const record = useTaskStore.getState().getTaskRecord("job-mem-1");
+        expect(record).toBeDefined();
+        expect(record?.nodeId).toBe("node-canvas-1");
+        expect(record?.nodeTitle).toBe("Image 1");
     });
 });

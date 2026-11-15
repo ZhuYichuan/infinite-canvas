@@ -166,8 +166,9 @@ export class ComfyuiTaskDriver implements TaskLifecycleDriver {
         }
 
         try {
-            // 1. 获取工作流定义
-            const workflowItem = getWorkflowForModelProfile(profile.id);
+            // 1. 获取工作流定义：优先从当前渠道的自定模型列表获取，其次回退至系统内置工作流
+            const channelModel = channel?.models?.find((m) => m.name === profile.name || m.name === profile.id);
+            const workflowItem = channelModel?.comfyuiWorkflow || getWorkflowForModelProfile(profile.id);
             if (!workflowItem?.json) {
                 throw new TaskExecutionError(`未找到模型 ${profile.name || profile.id} 对应的 ComfyUI 工作流`, "execution_failed");
             }
