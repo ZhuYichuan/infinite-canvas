@@ -13,6 +13,7 @@
     "audio-workflow-model-dsl-spec",
     "task-lifecycle-driver-spec",
     "model-dsl-task-engine-spec",
+    "canvas-task-center-popover-spec",
     "video-workflow-dsl-resolution-spec",
     "multimodal-video-workflow-spec",
     "canvas-data-structure",

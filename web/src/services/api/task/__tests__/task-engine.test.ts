@@ -234,4 +234,70 @@ describe("TaskEngine", () => {
         expect(results[0].jobId).toBe("job-1");
         expect(results[1].jobId).toBe("job-2");
     });
+
+    it("records task item with metadata in useTaskStore when submitting task", async () => {
+        await taskEngine.submitTask({
+            nodeId: "node-with-meta",
+            profile: mockProfile,
+            params: { prompt: "sunset photo" },
+            channel: mockChannel,
+            metadata: {
+                nodeTitle: "image-05",
+                nodeType: "image",
+                modelName: "Custom Mock Model",
+                promptDigest: "sunset photo",
+            },
+        });
+
+        const record = useTaskStore.getState().getTaskRecord("job-mem-1");
+        expect(record).toBeDefined();
+        expect(record?.nodeTitle).toBe("image-05");
+        expect(record?.modelName).toBe("Custom Mock Model");
+        expect(record?.snapshot.phase).toBe("success");
+    });
+
+    it("cancels all active tasks via cancelAllTasks", async () => {
+        const driverWithLongPoll: TaskLifecycleDriver = {
+            ...inMemoryDriver,
+            submitTask: vi.fn(async (_profile, params: any) => ({
+                jobId: params.prompt === "job-1" ? "long-1" : "long-2",
+                initialSnapshot: { jobId: params.prompt === "job-1" ? "long-1" : "long-2", phase: "running" },
+            })),
+            poll: vi.fn((jobId, channel, options) => {
+                return new Promise((_, reject) => {
+                    options?.signal?.addEventListener("abort", () => {
+                        reject(new TaskExecutionError("任务已被中断取消", "cancelled", { jobId }));
+                    });
+                });
+            }),
+            cancel: vi.fn(async () => {}),
+        };
+
+        registerTaskDriver("comfyui", driverWithLongPoll);
+
+        const p1 = taskEngine.submitTask({
+            nodeId: "n-1",
+            profile: mockProfile,
+            params: { prompt: "job-1" },
+            channel: mockChannel,
+        });
+
+        const p2 = taskEngine.submitTask({
+            nodeId: "n-2",
+            profile: mockProfile,
+            params: { prompt: "job-2" },
+            channel: mockChannel,
+        });
+
+        await new Promise((r) => setTimeout(r, 10));
+
+        await taskEngine.cancelAllTasks(mockChannel);
+
+        await Promise.allSettled([p1, p2]);
+
+        const s1 = useTaskStore.getState().getTaskSnapshot("long-1");
+        const s2 = useTaskStore.getState().getTaskSnapshot("long-2");
+        expect(s1?.phase).toBe("cancelled");
+        expect(s2?.phase).toBe("cancelled");
+    });
 });

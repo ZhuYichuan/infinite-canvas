@@ -18,6 +18,12 @@ export interface SubmitTaskRequest {
     params: TaskSubmissionParams;
     channel: ModelChannel;
     options?: TaskSubmitOptions;
+    metadata?: {
+        nodeTitle?: string;
+        nodeType?: "image" | "video" | "text" | "audio" | string;
+        modelName?: string;
+        promptDigest?: string;
+    };
 }
 
 export class TaskEngine {
@@ -80,13 +86,22 @@ export class TaskEngine {
             jobId = submitResult.jobId;
             this.activeControllers.set(jobId, controller);
 
-            // 更新初始状态
+            // 更新初始状态并记录任务元数据
             const initialSnapshot: TaskSnapshot = submitResult.initialSnapshot || {
                 jobId,
                 phase: "pending",
                 queuePosition: 1,
             };
-            useTaskStore.getState().setTaskSnapshot(jobId, initialSnapshot, nodeId);
+            useTaskStore.getState().recordTask({
+                taskId: jobId,
+                nodeId,
+                nodeTitle: req.metadata?.nodeTitle,
+                nodeType: req.metadata?.nodeType || profile.capability,
+                modelName: req.metadata?.modelName || profile.name,
+                promptDigest: req.metadata?.promptDigest || (params.prompt ? params.prompt.slice(0, 60) : undefined),
+                createdAt: Date.now(),
+                snapshot: initialSnapshot,
+            });
 
             // 5. 挂载轮询与进度监听
             const finalSnapshot = await driver.poll(jobId, channel, {
@@ -170,6 +185,16 @@ export class TaskEngine {
         if (taskId) {
             await this.cancelTask(taskId, channel, protocol);
         }
+    }
+
+    /**
+     * 批量取消所有活跃任务
+     */
+    async cancelAllTasks(channel: ModelChannel, protocol?: string): Promise<void> {
+        const activeIds = Array.from(this.activeControllers.keys());
+        await Promise.allSettled(
+            activeIds.map((taskId) => this.cancelTask(taskId, channel, protocol)),
+        );
     }
 
     /**

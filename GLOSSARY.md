@@ -4,6 +4,14 @@ Canvas-based multimodal generation and node workflow editor.
 
 ## Canvas Spatial Layers
 
+**Canvas Task Center**:
+The top-bar screen-space control surface and floating popover displaying active and completed generation tasks across the canvas, providing viewport navigation, task cancellation, retry, and error inspection.
+_Avoid_: Task Modal, Task Manager Dialog, Job Drawer, Background Task Window
+
+**Task Queue Item**:
+The universal domain record inside the task center representing a single task's spatial and temporal context (originating node ID, node title, model profile, prompt digest, progress node/step, elapsed time, status phase, and settled artifacts).
+_Avoid_: Queue Row, Job Entity, Task Log Entry
+
 **Node Card**:
 The visual, world-space representation of a node on the infinite canvas that scales with viewport zoom (`scale(k)`).
 _Avoid_: Node Box, Node Container, Node Body

@@ -1,0 +1,87 @@
+---
+title: 画布任务中心与顶部浮窗规范
+description: 移除画布顶部协同区块，统一由任务中心（Canvas Task Center）承接全量节点提交、高频进度监控、视口定位与生命周期控制的设计规范
+---
+
+# 画布任务中心与顶部浮窗规范
+
+## Problem Statement
+
+当前画布顶部栏右侧保留了局域网/公网多人协同的入口按钮，但在单机与本地 ComfyUI 驱动的日常生图与视频创作场景中，该协同入口使用率较低且占据了黄金视觉位。与此同时：
+1. 画布缺乏全局任务统一感知视窗：当用户同时在多个图片、视频、文本或音频节点上发起生成时，无法一目了然得知全局到底有多少个任务在排队或运行，只能靠用户自行缩放画布逐个卡片巡检；
+2. 任务控制与异常排查分散：若某个任务卡在远端排队或因显存不足抛错，用户难以迅速定位到该节点执行中断或重试，也缺乏一键全部取消的全局防呆机制；
+3. 节点提交与任务生命周期脱节：虽然底层已有 `TaskEngine` 与 `useTaskStore`，但画布层缺乏一个统一的控制面将节点提交的上下文（节点标题、提示词、模型、提交时间）与运行态快照深度融合并反哺给交互层。
+
+## Solution
+
+在画布顶部操作栏移除「协同」入口，替换为常驻的**任务中心（Canvas Task Center）**入口与悬浮窗（Popover）：
+1. **常驻动态徽标**：与左侧「运行（显存监控）」并列，空闲时极简低调，有任务排队或执行时通过动效呼吸灯与数字徽标实时显示活跃任务数（如 `任务 2` 或 `⚡ 2 进行中`），异常时呈现警告提示；
+2. **多模态任务统一浮窗**：点击展开轻量 Popover，划分为「进行中（Active）」与「已完成（History）」两个视图，清晰展示所有任务的所属节点、模型、提示词摘要、精确步骤进度条（如 `KSampler 15/30 (50%)`）与耗时；
+3. **点击一键平滑定位节点**：点击任务列表中的任意卡片，画布视口自动平滑平移居中并聚焦到对应节点，辅以瞬态高亮闪烁，解决大画布寻节点难题；
+4. **全生命周期控制能力**：提供单任务中止、失败一键重试、异常日志一键复制以及全局「全部取消」能力，操作直接作用于底层 `TaskEngine` 与运行态状态机。
+
+## User Stories
+
+1. As a canvas creator, I want to see a dedicated task counter in the top bar, so that I immediately know whether tasks are generating without hunting around the canvas.
+2. As a canvas creator, I want to click the task counter to open a floating task popover, so that I can inspect all concurrent generations in a single unified view.
+3. As a multi-tasking creator, I want to see the exact queue position and sampler step for each running task, so that I can estimate when my media assets will be ready.
+4. As a creator working on a massive canvas, I want to click any task card in the popover to instantly navigate and pan the viewport to that node, so that I never lose track of where a task originated.
+5. As a creator, I want a single-click cancel button on each running task card, so that I can abort a mistaken or slow generation immediately from the top bar.
+6. As a creator who triggered multiple unwanted generations, I want a "Cancel All" button in the task popover, so that I can stop all pending and running jobs in one action.
+7. As a creator facing generation failures, I want failed tasks to highlight with explicit error tags (such as timeout or network), so that I can diagnose what went wrong without opening developer tools.
+8. As a creator, I want to retry a failed task directly from the task card, so that I don't have to navigate to the node and re-click generate.
+9. As a creator, I want completed tasks to be recorded in a recent history tab with output thumbnails, so that I can review recent settlements and verify results.
+10. As a creator, I want to clear the completed tasks list with one click, so that my task center remains tidy and focused on ongoing work.
+11. As a creator, I want the task entry to visually integrate with the existing ComfyUI monitor and theme colors, so that the canvas header remains clean, flat, and modern.
+12. As a creator refreshing or reopening the canvas, I want in-flight tasks to seamlessly reconnect and populate the task list, so that I retain visibility after network or page recovery.
+
+## Implementation Decisions
+
+### 1. 结构与状态扩展 (`TaskStore` & `TaskItemRecord`)
+- 在任务状态存储中扩充轻量结构化任务项（`TaskItemRecord`），将空间元数据与时间状态整合：
+  - `taskId`: 全局唯一任务标识（底层 `jobId`）；
+  - `nodeId`: 关联的画布节点 ID；
+  - `nodeTitle`: 节点标准编号与标题（如 `image-01`）；
+  - `nodeType`: 节点模态类型（`image`、`video`、`text`、`audio`）；
+  - `modelName`: 执行模型名称；
+  - `promptDigest`: 提示词前缀摘要；
+  - `createdAt`: 任务提交时间戳；
+  - `settledAt`: 任务完成/失败时间戳；
+  - `snapshot`: 动态引用的 `TaskSnapshot`（包含 `phase`, `progressPct`, `progressNode`, `queuePosition`, `error`, `artifacts`）。
+- 节点通过 `taskEngine.submitTask` 触发生成时，自动由调度中心在 `TaskStore` 中物化并更新 `TaskItemRecord`，无需各个节点手动维护外部队列。
+
+### 2. 顶部栏交互与组件接缝 (`CanvasTaskCenter`)
+- 移除顶部栏的原「协同」按钮及对应的 `Share2` 触发器，新增 `CanvasTaskCenter` 组件；
+- 组件通过自定义 Hook `useTaskQueueSummary()` 监听当前活跃数（`runningCount`、`pendingCount`、`hasError`）；
+- 触发按钮使用 Ant Design `Popover` 承载，弹出面板采用极简卡片排版，融入当前画布深浅主题（`canvasThemes`）；
+- 提供「进行中」与「已完成」两个 Tab 切换，已完成列表支持「清空」操作。
+
+### 3. 画布视口平滑定位联动机制
+- 点击任务卡片时，通过全局画布控制器或 React Flow 视口调度器（`useReactFlow().setCenter` 或画布项目原生的 `focusNode(nodeId)` 动作），计算节点的世界坐标几何中心并平滑移动视口；
+- 同时在目标节点添加短暂的 CSS 外边框高亮动画（通过节点临时高亮状态或 `selected` 属性），明确指示定位结果。
+
+### 4. 任务控制与生命周期调度集成
+- 单任务取消：卡片点击「终止」调用 `taskEngine.cancelTask(taskId, channel)`，同时更新快照为 `cancelled`；
+- 全部取消：调用 `taskEngine.cancelAllTasks(channel)`（批量循环 abort 所有 active 控制器并下发远程取消指令）；
+- 单任务重试：卡片点击「重试」调用 `taskEngine.retryTask`，重新走前置强校验与提交。
+
+## Testing Decisions
+
+- **良好测试标准**：关注用户可感知的外部行为（任务列表计数、点击定位事件触发、取消与重试驱动调用、活跃/历史分组切换），不耦合组件内部临时 React State。
+- **被测模块**：
+  - `CanvasTaskCenter` 浮窗交互测试：验证空闲态、运行态、异常态徽标展示，以及进行中/已完成 Tab 切换；
+  - `TaskStore` 任务队列扩展测试：验证任务项创建、更新、单项删除、批量清空与排序；
+  - 任务取消与批量取消测试：验证点击终止与全部终止正确调用底层驱动与清理活跃控制器；
+  - 视口定位测试：验证卡片点击正确派发节点定位请求。
+- **现有测试借鉴**：参考 `web/src/components/canvas/__tests__/canvas-comfyui-monitor.test.ts` 与 `web/src/stores/canvas/__tests__/use-task-store.test.ts`。
+
+## Out of Scope
+
+- 不在本次改造中引入云端数据库持久化历史任务，任务历史严格随当前浏览器画布会话生命周期管理；
+- 不在任务浮窗内提供大模型参数复杂编辑表单，参数修改依然由各节点自己的参数面板负责；
+- 不删除后台已实现的底层协同能力代码文件，仅断开画布顶部栏挂载。
+
+## Further Notes
+
+- 画布顶部栏保持无阴影、扁平现代风，与左侧「运行（显存监控）」保持完全对称的交互仪式感；
+- 遵循 `AGENTS.md`：改动完成需执行测试自检，更新 `CHANGELOG.md` 与 `pending-test.mdx`，并提交详细 Git 记录。
