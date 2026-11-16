@@ -91,12 +91,17 @@ _Avoid_: AudioWorkflowPicker, ChannelWorkflowPicker
 ## System Preset Assets
 
 **System Preset Asset**:
-A platform-provided, read-only reference asset (pose, outfit, hairstyle) distributed over a public CDN, usable as a generation reference but never owned or edited by the user.
+A platform-provided, read-only reference asset (pose, outfit, hairstyle, or voice sample) distributed over a public CDN or local static assets, usable as a generation reference but never owned or edited by the user.
 _Avoid_: Built-in asset, official asset, template library
 
 **Preset Category**:
-The mutually exclusive class of a System Preset Asset — `pose`, `costume`, or `portrait`. Different categories have different metadata, filters, and CDN path conventions.
+The mutually exclusive class of a System Preset Asset — `pose`, `costume`, `portrait`, or `voice`. Different categories have different metadata, filters, and asset storage path conventions.
 _Avoid_: Preset type, asset kind, gallery tab
+
+**Voice Preset Asset**:
+A platform-provided, read-only voice reference asset carrying character vocal timbre, language, age group, and demeanor tags, usable as an acoustic prompt or reference audio in ComfyUI workflow generation.
+_Avoid_: Built-in voice, TTS tone, preset sound
+
 
 **Preset Series**:
 A curated grouping inside one Preset Category (e.g. "全身独奏·标准类型", "春", "面部·短发") that the user browses as a unit; every asset belongs to exactly one series.
