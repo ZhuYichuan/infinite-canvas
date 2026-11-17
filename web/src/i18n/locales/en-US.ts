@@ -2132,7 +2132,8 @@ export default {
         "categories": {
             "pose": "Pose",
             "costume": "Outfit",
-            "portrait": "Hairstyle"
+            "portrait": "Hairstyle",
+            "voice": "Voice"
         },
         "renditions": {
             "line": "Line art",

@@ -307,10 +307,14 @@ function readReferenceVideo(node: CanvasNodeData): ReferenceVideo | null {
 
 function readReferenceAudio(node: CanvasNodeData): ReferenceAudio | null {
     if (node.type !== CanvasNodeType.Audio || !node.metadata?.content) return null;
+    const isWav = node.metadata.mimeType === "audio/wav" || String(node.metadata.content).toLowerCase().includes(".wav");
+    const ext = isWav ? "wav" : "mp3";
+    const baseTitle = node.title || node.id;
+    const safeTitle = baseTitle.endsWith(`.${ext}`) ? baseTitle : `${baseTitle}.${ext}`;
     return {
         id: node.id,
-        name: `${node.title || node.id}.mp3`,
-        type: node.metadata.mimeType || "audio/mpeg",
+        name: safeTitle,
+        type: isWav ? "audio/wav" : node.metadata.mimeType || "audio/mpeg",
         url: node.metadata.content,
         storageKey: node.metadata.storageKey,
         durationMs: node.metadata.durationMs,

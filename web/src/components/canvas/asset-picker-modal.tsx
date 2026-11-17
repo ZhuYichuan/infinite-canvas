@@ -12,7 +12,7 @@ export type InsertAssetPayload =
     | { kind: "text"; content: string; title: string }
     | { kind: "image"; dataUrl: string; title: string; storageKey?: string; promptText?: string }
     | { kind: "video"; url: string; title: string; storageKey?: string; width?: number; height?: number }
-    | { kind: "audio"; url: string; title: string; storageKey?: string; durationMs?: number };
+    | { kind: "audio"; url: string; title: string; storageKey?: string; durationMs?: number; metadata?: Record<string, unknown> };
 
 type Props = {
     open: boolean;

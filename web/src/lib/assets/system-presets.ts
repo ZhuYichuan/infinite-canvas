@@ -6,7 +6,7 @@
  * 由 scripts/sync-system-presets.mjs 从 CDN 索引生成），运行时按需从 CDN 取图。
  */
 
-export type SystemPresetCategory = "pose" | "costume" | "portrait";
+export type SystemPresetCategory = "pose" | "costume" | "portrait" | "voice";
 
 /** 姿态的两种渲染：线稿（line）与深度图（depth）。两者 id 命名空间完全一致。 */
 export type PoseRendition = "line" | "depth";
@@ -37,6 +37,13 @@ export type SystemPresetAsset = {
     nsfw: boolean;
     width?: number;
     height?: number;
+    audioUrl?: string;
+    durationMs?: number;
+    lang?: string;
+    gender?: string;
+    tags?: string[];
+    format?: string;
+    sampleRate?: number;
 };
 
 export type SystemPresetDataset = {
@@ -55,7 +62,7 @@ export const SYSTEM_PRESET_CDN = {
     portrait: "https://ai-portrait-gallery.pages.dev",
 } as const;
 
-export const SYSTEM_PRESET_CATEGORIES: SystemPresetCategory[] = ["pose", "costume", "portrait"];
+export const SYSTEM_PRESET_CATEGORIES: SystemPresetCategory[] = ["pose", "costume", "portrait", "voice"];
 
 export const POSE_RENDITIONS: PoseRendition[] = ["line", "depth"];
 
@@ -106,11 +113,12 @@ const LOADERS: Record<SystemPresetCategory, () => Promise<{ default: unknown }>>
     pose: () => import("@/data/system-presets/poses.json"),
     costume: () => import("@/data/system-presets/costumes.json"),
     portrait: () => import("@/data/system-presets/portraits.json"),
+    voice: () => import("@/data/system-presets/voices.json"),
 };
 
 const datasetCache = new Map<SystemPresetCategory, Promise<SystemPresetDataset>>();
 
-/** 按类目懒加载索引数据（三个 JSON 各自独立分包，不进入首屏 bundle）。 */
+/** 按类目懒加载索引数据（四个 JSON 各自独立分包，不进入首屏 bundle）。 */
 export function loadSystemPresets(category: SystemPresetCategory): Promise<SystemPresetDataset> {
     const cached = datasetCache.get(category);
     if (cached) return cached;
@@ -126,16 +134,30 @@ export type SystemPresetQuery = {
     includeSensitive?: boolean;
 };
 
-/** 预设资产的检索：系列 + 分组 + 关键字（名称/编号/提示词），并按敏感内容开关过滤。 */
+/** 预设资产的检索：系列 + 分组 + 关键字（名称/编号/提示词/标签），并按敏感内容开关过滤。 */
 export function filterPresetAssets(assets: SystemPresetAsset[], query: SystemPresetQuery = {}): SystemPresetAsset[] {
     const { series, group, keyword, includeSensitive = false } = query;
     const text = keyword?.trim().toLowerCase() ?? "";
     return assets.filter((asset) => {
         if (asset.nsfw && !includeSensitive) return false;
         if (series && asset.series !== series) return false;
-        if (group && asset.group !== group) return false;
+        if (group && group !== "全部" && group !== "All") {
+            const g = group.toLowerCase();
+            const matchGroup =
+                asset.group?.toLowerCase() === g ||
+                asset.gender?.toLowerCase() === g ||
+                (g === "男声" && (asset.gender === "male" || asset.group === "male")) ||
+                (g === "女声" && (asset.gender === "female" || asset.group === "female")) ||
+                (g === "童声" && (asset.gender === "child" || asset.group === "child")) ||
+                (g === "male" && (asset.gender === "male" || asset.group === "male")) ||
+                (g === "female" && (asset.gender === "female" || asset.group === "female")) ||
+                (asset.tags && asset.tags.some((tag) => tag.toLowerCase() === g));
+            if (!matchGroup) return false;
+        }
         if (!text) return true;
-        return [asset.name, asset.id, asset.group, asset.subtitle, asset.promptText].filter(Boolean).some((value) => String(value).toLowerCase().includes(text));
+        return [asset.name, asset.id, asset.group, asset.subtitle, asset.promptText, ...(asset.tags || [])]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(text));
     });
 }
 

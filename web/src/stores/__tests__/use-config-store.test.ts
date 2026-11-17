@@ -256,7 +256,7 @@ describe("persistence merge stability", () => {
         useConfigStore.getState().updateConfig("videoModel", "builtin::MiniMax H3 全能 (INT8 6步 SelfLift)");
         useConfigStore.getState().updateConfig("textModel", "builtin::Qwen3.5 4B");
         useConfigStore.getState().updateConfig("canvasImageCount", "5");
-        useConfigStore.getState().updateConfig("audioVoice", "echo");
+        useConfigStore.getState().updateConfig("audioVoice", "zh-confident-young-male");
         useConfigStore.getState().updateConfig("audioFormat", "wav");
         useConfigStore.getState().updateConfig("audioSpeed", "1.25");
         useConfigStore.getState().updateConfig("audioInstructions", "Speak in a calm voice");
@@ -270,7 +270,7 @@ describe("persistence merge stability", () => {
         expect(config.videoModel).toBe("builtin::MiniMax H3 全能 (INT8 6步 SelfLift)");
         expect(config.textModel).toBe("builtin::Qwen3.5 4B");
         expect(config.canvasImageCount).toBe("5");
-        expect(config.audioVoice).toBe("echo");
+        expect(config.audioVoice).toBe("zh-confident-young-male");
         expect(config.audioFormat).toBe("wav");
         expect(config.audioSpeed).toBe("1.25");
         expect(config.audioInstructions).toBe("Speak in a calm voice");

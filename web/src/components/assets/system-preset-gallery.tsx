@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Input, Pagination, Spin, Switch, Tag, Tooltip, theme as antdTheme } from "antd";
-import { Plus, Search } from "lucide-react";
+import { Pause, Play, Plus, Search, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { InsertAssetPayload } from "@/components/canvas/asset-picker-modal";
@@ -93,6 +93,62 @@ export function SystemPresetGallery({ category, onCategoryChange, onInsert, vari
     const [includeSensitive, setIncludeSensitive] = useState(false);
     const [rendition, setRendition] = useState<PoseRendition>("line");
     const [page, setPage] = useState(1);
+    const [playingId, setPlayingId] = useState<string | null>(null);
+    const [playProgress, setPlayProgress] = useState(0);
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+
+    const handleTogglePlay = useCallback(
+        (asset: SystemPresetAsset) => {
+            if (!asset.audioUrl) return;
+            if (playingId === asset.id) {
+                audioRef.current?.pause();
+                setPlayingId(null);
+                setPlayProgress(0);
+                return;
+            }
+            if (!audioRef.current) {
+                audioRef.current = new Audio();
+                audioRef.current.addEventListener("timeupdate", () => {
+                    if (audioRef.current && audioRef.current.duration) {
+                        setPlayProgress(audioRef.current.currentTime / audioRef.current.duration);
+                    }
+                });
+                audioRef.current.addEventListener("ended", () => {
+                    setPlayingId(null);
+                    setPlayProgress(0);
+                });
+                audioRef.current.addEventListener("error", () => {
+                    setPlayingId(null);
+                    setPlayProgress(0);
+                });
+            }
+            audioRef.current.src = asset.audioUrl;
+            audioRef.current.currentTime = 0;
+            audioRef.current.play().catch(() => {
+                setPlayingId(null);
+            });
+            setPlayingId(asset.id);
+            setPlayProgress(0);
+        },
+        [playingId],
+    );
+
+    useEffect(() => {
+        if (playingId) {
+            audioRef.current?.pause();
+            setPlayingId(null);
+            setPlayProgress(0);
+        }
+    }, [category]);
+
+    useEffect(() => {
+        return () => {
+            if (audioRef.current) {
+                audioRef.current.pause();
+                audioRef.current = null;
+            }
+        };
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -139,13 +195,14 @@ export function SystemPresetGallery({ category, onCategoryChange, onInsert, vari
     }, [activeSeries?.id, dataset, group, includeSensitive, keyword]);
 
     const isPose = category === "pose";
-    const columns = variant === "panel" ? 2 : 4;
-    const rows = variant === "panel" ? 9 : 6;
+    const isVoice = category === "voice";
+    const columns = isVoice ? (variant === "panel" ? 1 : 2) : variant === "panel" ? 2 : 4;
+    const rows = isVoice ? (variant === "panel" ? 8 : 6) : variant === "panel" ? 9 : 6;
     const pageSize = columns * rows;
     const maxPage = Math.max(1, Math.ceil(assets.length / pageSize));
     const currentPage = Math.min(page, maxPage);
     const visibleAssets = assets.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-    const gridColumns = variant === "panel" ? "grid-cols-2" : "grid-cols-4";
+    const gridColumns = isVoice ? (variant === "panel" ? "grid-cols-1" : "grid-cols-2") : variant === "panel" ? "grid-cols-2" : "grid-cols-4";
     const totalCount = dataset ? dataset.assets.filter((asset) => includeSensitive || !asset.nsfw).length : 0;
 
     if (loadError) {
@@ -232,9 +289,21 @@ export function SystemPresetGallery({ category, onCategoryChange, onInsert, vari
             <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
                 {visibleAssets.length ? (
                     <div className={cn("grid gap-2 pb-1 pr-0.5", gridColumns)}>
-                        {visibleAssets.map((asset) => (
-                            <PresetCard key={asset.id} asset={asset} category={category} rendition={rendition} palette={palette} onInsert={onInsert} />
-                        ))}
+                        {visibleAssets.map((asset) =>
+                            isVoice ? (
+                                <VoicePresetCard
+                                    key={asset.id}
+                                    asset={asset}
+                                    palette={palette}
+                                    isPlaying={playingId === asset.id}
+                                    progress={playingId === asset.id ? playProgress : 0}
+                                    onTogglePlay={() => handleTogglePlay(asset)}
+                                    onInsert={onInsert}
+                                />
+                            ) : (
+                                <PresetCard key={asset.id} asset={asset} category={category} rendition={rendition} palette={palette} onInsert={onInsert} />
+                            ),
+                        )}
                     </div>
                 ) : (
                     <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("systemPresets.empty")} className="py-12" />
@@ -348,6 +417,153 @@ function PresetCard({ asset, category, rendition, palette, onInsert }: { asset: 
                         {asset.promptText}
                     </div>
                 ) : null}
+            </div>
+        </div>
+    );
+}
+
+function VoicePresetCard({
+    asset,
+    palette,
+    isPlaying,
+    progress,
+    onTogglePlay,
+    onInsert,
+}: {
+    asset: SystemPresetAsset;
+    palette: PresetPalette;
+    isPlaying: boolean;
+    progress: number;
+    onTogglePlay: () => void;
+    onInsert: (payload: InsertAssetPayload) => void;
+}) {
+    const { t } = useTranslation();
+    const durationSec = asset.durationMs ? `${(asset.durationMs / 1000).toFixed(1)}s` : "";
+    const nodeTitle = asset.name.startsWith("音色:") ? asset.name : `音色: ${asset.name}`;
+
+    const payload = useMemo<InsertAssetPayload>(
+        () => ({
+            kind: "audio",
+            url: asset.audioUrl || "",
+            title: nodeTitle,
+            durationMs: asset.durationMs,
+            metadata: {
+                isPresetVoice: true,
+                presetId: asset.id,
+                lang: asset.lang,
+                gender: asset.gender,
+                tags: asset.tags,
+                promptText: asset.promptText,
+            },
+        }),
+        [asset, nodeTitle],
+    );
+
+    const handleDragStart = (event: React.DragEvent) => {
+        event.dataTransfer.setData("application/infinite-canvas-asset", JSON.stringify(payload));
+        event.dataTransfer.effectAllowed = "copy";
+    };
+
+    return (
+        <div
+            draggable
+            onDragStart={handleDragStart}
+            className="group relative flex cursor-grab flex-col justify-between overflow-hidden rounded-lg border p-2.5 transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing"
+            style={
+                {
+                    background: palette.cardBg,
+                    borderColor: isPlaying ? palette.activeBg : palette.cardBorder,
+                    "--preset-hover-border": palette.cardHoverBorder,
+                } as React.CSSProperties
+            }
+            title={t("systemPresets.dragOrClick")}
+        >
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                        <Volume2 className="size-3.5 shrink-0 opacity-70" style={{ color: isPlaying ? palette.activeBg : palette.cardText }} />
+                        <span className="line-clamp-1 text-xs font-semibold" style={{ color: palette.cardText }}>
+                            {asset.name}
+                        </span>
+                    </div>
+                    {asset.subtitle ? (
+                        <div className="mt-0.5 line-clamp-1 text-[11px] opacity-75" style={{ color: palette.muted }}>
+                            {asset.subtitle}
+                        </div>
+                    ) : null}
+                </div>
+
+                <button
+                    type="button"
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        onTogglePlay();
+                    }}
+                    className="flex size-7 shrink-0 items-center justify-center rounded-full transition hover:scale-105"
+                    style={
+                        isPlaying
+                            ? { background: palette.activeBg, color: palette.activeText }
+                            : { background: palette.chipBg, color: palette.cardText }
+                    }
+                    title={isPlaying ? t("systemPresets.pause", { defaultValue: "暂停" }) : t("systemPresets.play", { defaultValue: "试听" })}
+                    aria-label={isPlaying ? "Pause" : "Play"}
+                >
+                    {isPlaying ? <Pause className="size-3.5 fill-current" /> : <Play className="size-3.5 fill-current ml-0.5" />}
+                </button>
+            </div>
+
+            {asset.promptText ? (
+                <div className="mt-1.5 line-clamp-2 text-[10px] leading-relaxed opacity-60" style={{ color: palette.muted }}>
+                    {asset.promptText}
+                </div>
+            ) : null}
+
+            {asset.tags?.length ? (
+                <div className="mt-2 flex flex-wrap items-center gap-1">
+                    {asset.tags.slice(0, 4).map((tag) => (
+                        <span
+                            key={tag}
+                            className="rounded px-1.5 py-0.5 text-[9px] font-medium"
+                            style={{ background: palette.chipBg, color: palette.chipText }}
+                        >
+                            {tag}
+                        </span>
+                    ))}
+                    {durationSec ? (
+                        <span className="ml-auto text-[10px] font-mono opacity-50" style={{ color: palette.muted }}>
+                            {durationSec}
+                        </span>
+                    ) : null}
+                </div>
+            ) : null}
+
+            {/* 播放进度指示条 */}
+            {isPlaying ? (
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
+                    <div
+                        className="h-full rounded-full transition-[width] duration-150"
+                        style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%`, background: palette.activeBg }}
+                    />
+                </div>
+            ) : null}
+
+            <div className="mt-2.5 flex items-center justify-between border-t pt-2" style={{ borderColor: palette.cardBorder }}>
+                <span className="text-[10px] opacity-50" style={{ color: palette.muted }}>
+                    {asset.format?.toUpperCase() || "WAV"} · {asset.sampleRate ? `${asset.sampleRate / 1000}kHz` : "48kHz"}
+                </span>
+                <button
+                    type="button"
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        onInsert(payload);
+                    }}
+                    className="flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition hover:bg-black/5 dark:hover:bg-white/10"
+                    style={{ color: palette.cardText }}
+                    title={t("systemPresets.insert")}
+                >
+                    <Plus className="size-3" />
+                    <span>{t("systemPresets.insert")}</span>
+                </button>
             </div>
         </div>
     );

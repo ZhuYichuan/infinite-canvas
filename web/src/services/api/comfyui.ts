@@ -3540,7 +3540,9 @@ export async function submitComfyuiVideoJob(req: ComfyuiVideoRequest): Promise<{
                     const rawUrl = ref?.url || (ref as unknown as { dataUrl?: string })?.dataUrl || (ref as unknown as { src?: string })?.src || "";
                     const resolvedUrl = await resolveMediaUrl(ref?.storageKey, rawUrl);
                     if (resolvedUrl) {
-                        const id = await uploadComfyuiAsset(baseUrl, token, resolvedUrl, `ref_audio_${i + 1}.mp3`, req.signal);
+                        const isWav = ref?.type === "audio/wav" || resolvedUrl.toLowerCase().includes(".wav");
+                        const ext = isWav ? "wav" : "mp3";
+                        const id = await uploadComfyuiAsset(baseUrl, token, resolvedUrl, `ref_audio_${i + 1}.${ext}`, req.signal);
                         audioAssetIds.push(id);
                     }
                 }

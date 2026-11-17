@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import costumes from "@/data/system-presets/costumes.json";
 import portraits from "@/data/system-presets/portraits.json";
 import poses from "@/data/system-presets/poses.json";
-import { POSE_ANGLE_KEYS, defaultPoseAngle, filterPresetAssets, mergePresetPrompt, presetImageUrl, presetInsertTitle, type SystemPresetAsset, type SystemPresetDataset } from "@/lib/assets/system-presets";
+import voices from "@/data/system-presets/voices.json";
+import { POSE_ANGLE_KEYS, defaultPoseAngle, filterPresetAssets, loadSystemPresets, mergePresetPrompt, presetImageUrl, presetInsertTitle, type SystemPresetAsset, type SystemPresetDataset } from "@/lib/assets/system-presets";
 
 const datasets: Array<[string, SystemPresetDataset]> = [
     ["poses", poses as unknown as SystemPresetDataset],
     ["costumes", costumes as unknown as SystemPresetDataset],
     ["portraits", portraits as unknown as SystemPresetDataset],
+    ["voices", voices as unknown as SystemPresetDataset],
 ];
 
 describe("presetImageUrl", () => {
@@ -134,3 +136,35 @@ describe("服装与发型数据", () => {
         }
     });
 });
+
+describe("声音预设数据与检索", () => {
+    const dataset = voices as unknown as SystemPresetDataset;
+
+    it("全部 17 条声音资产均包含本地音频地址与精确时长", () => {
+        expect(dataset.assets).toHaveLength(17);
+        for (const asset of dataset.assets) {
+            expect(asset.audioUrl).toMatch(/^\/presets\/voices\/.+\.wav$/);
+            expect(asset.durationMs).toBeGreaterThan(2000);
+            expect(asset.format).toBe("wav");
+            expect(["zh", "en"]).toContain(asset.lang);
+            expect(["male", "female", "child"]).toContain(asset.gender);
+            expect(asset.tags?.length).toBeGreaterThan(0);
+        }
+    });
+
+    it("按性别和性格标签过滤声音资产", () => {
+        const maleZh = filterPresetAssets(dataset.assets, { series: "zh", group: "男声" });
+        expect(maleZh.length).toBeGreaterThan(0);
+        expect(maleZh.every((item) => item.gender === "male")).toBe(true);
+
+        const confident = filterPresetAssets(dataset.assets, { keyword: "自信" });
+        expect(confident).toHaveLength(1);
+        expect(confident[0].name).toBe("冷硬自信青年男声");
+    });
+
+    it("loadSystemPresets 能够动态加载 voice 分类", async () => {
+        const loaded = await loadSystemPresets("voice");
+        expect(loaded.assets).toHaveLength(17);
+    });
+});
+

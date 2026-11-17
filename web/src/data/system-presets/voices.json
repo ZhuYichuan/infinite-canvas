@@ -1,0 +1,387 @@
+{
+  "generatedAt": "2026-11-17T10:52:45.760Z",
+  "source": "director/voices",
+  "series": [
+    {
+      "id": "zh",
+      "name": "中文音色",
+      "count": 13,
+      "nsfw": false,
+      "groups": [
+        "全部",
+        "男声",
+        "女声",
+        "童声"
+      ]
+    },
+    {
+      "id": "en",
+      "name": "English Voices",
+      "count": 4,
+      "nsfw": false,
+      "groups": [
+        "All",
+        "Male",
+        "Female"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "zh-quiet-composed-young-male",
+      "series": "zh",
+      "name": "沉静青年男声",
+      "group": "male",
+      "subtitle": "青年 / 沉静内敛",
+      "promptText": "低调沉静、舒缓柔和的青年男声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/沉静青年男声-v1.wav",
+      "durationMs": 15093,
+      "lang": "zh",
+      "gender": "male",
+      "tags": [
+        "沉静",
+        "内敛",
+        "青年",
+        "男声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-kind-wise-elderly-male",
+      "series": "zh",
+      "name": "慈祥睿智老年男声",
+      "group": "male",
+      "subtitle": "老年 / 慈祥睿智",
+      "promptText": "阅历丰富、慈祥温和的老年长者男声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/慈祥睿智老年男声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "male",
+      "tags": [
+        "慈祥",
+        "睿智",
+        "老年",
+        "男声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-magnetic-weathered-middle-aged-male",
+      "series": "zh",
+      "name": "磁性沧桑中年男声",
+      "group": "male",
+      "subtitle": "中年 / 磁性沧桑",
+      "promptText": "低沉沙哑、历经沧桑的磁性中年男声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/磁性沧桑中年男声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "male",
+      "tags": [
+        "磁性",
+        "沧桑",
+        "中年",
+        "男声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-calm-intellectual-adult-female",
+      "series": "zh",
+      "name": "冷静知性成年女声",
+      "group": "female",
+      "subtitle": "成年 / 冷静知性",
+      "promptText": "从容克制、知性干练的成年女声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/冷静知性成年女声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "female",
+      "tags": [
+        "冷静",
+        "知性",
+        "成年",
+        "女声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-confident-young-male",
+      "series": "zh",
+      "name": "冷硬自信青年男声",
+      "group": "male",
+      "subtitle": "青年 / 冷硬自信",
+      "promptText": "冷硬坚定、充满自信的青年男声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/冷硬自信青年男声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "male",
+      "tags": [
+        "冷硬",
+        "自信",
+        "青年",
+        "男声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-lively-cheerful-young-female",
+      "series": "zh",
+      "name": "灵动活泼年轻女声",
+      "group": "female",
+      "subtitle": "年轻 / 灵动活泼",
+      "promptText": "轻快俏皮、生动富有朝气的年轻女声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/灵动活泼年轻女声-v1.wav",
+      "durationMs": 5085,
+      "lang": "zh",
+      "gender": "female",
+      "tags": [
+        "灵动",
+        "活泼",
+        "年轻",
+        "女声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-bright-resonant-young-male",
+      "series": "zh",
+      "name": "明亮高亢青年音",
+      "group": "male",
+      "subtitle": "青年 / 明亮高亢",
+      "promptText": "清澈饱满、高亢明亮的青年音",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/明亮高亢青年音-v2.wav",
+      "durationMs": 2926,
+      "lang": "zh",
+      "gender": "male",
+      "tags": [
+        "明亮",
+        "高亢",
+        "青年",
+        "男声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-clear-natural-teenage-male",
+      "series": "zh",
+      "name": "清澈自然少年音",
+      "group": "male",
+      "subtitle": "少年 / 清澈自然",
+      "promptText": "干净纯粹、自然生动的少年音",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/清澈自然少年音-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "male",
+      "tags": [
+        "清澈",
+        "自然",
+        "少年",
+        "男声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-aloof-distant-young-female",
+      "series": "zh",
+      "name": "清冷疏离年轻女声",
+      "group": "female",
+      "subtitle": "年轻 / 清冷疏离",
+      "promptText": "语调冷淡、带有些许疏离感的年轻女声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/清冷疏离年轻女声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "female",
+      "tags": [
+        "清冷",
+        "疏离",
+        "年轻",
+        "女声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-crisp-restrained-young-female",
+      "series": "zh",
+      "name": "清透克制年轻女声",
+      "group": "female",
+      "subtitle": "年轻 / 清透克制",
+      "promptText": "清脆通透、平缓克制的年轻女声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/清透克制年轻女声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "female",
+      "tags": [
+        "清透",
+        "克制",
+        "年轻",
+        "女声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-innocent-natural-child-female",
+      "series": "zh",
+      "name": "童真自然女童声",
+      "group": "child",
+      "subtitle": "童声 / 童真自然",
+      "promptText": "稚嫩清脆、充满童真天性的女童音",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/童真自然女童声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "child",
+      "tags": [
+        "童真",
+        "自然",
+        "童声",
+        "女声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-warm-steady-young-male",
+      "series": "zh",
+      "name": "温厚沉稳青年男声",
+      "group": "male",
+      "subtitle": "青年 / 温厚沉稳",
+      "promptText": "温和厚重、给人安全感的沉稳青年男声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/温厚沉稳青年男声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "male",
+      "tags": [
+        "温厚",
+        "沉稳",
+        "青年",
+        "男声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "zh-gentle-healing-adult-female",
+      "series": "zh",
+      "name": "温柔治愈成年女声",
+      "group": "female",
+      "subtitle": "成年 / 温柔治愈",
+      "promptText": "柔和细腻、温暖治愈的成年女声",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/温柔治愈成年女声-v1.wav",
+      "durationMs": 5062,
+      "lang": "zh",
+      "gender": "female",
+      "tags": [
+        "温柔",
+        "治愈",
+        "成年",
+        "女声"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "en-bright-high-pitched-teenage-female",
+      "series": "en",
+      "name": "Bright High-Pitched Teenage Female",
+      "group": "female",
+      "subtitle": "Teenage / High-Pitched",
+      "promptText": "Clear bright high-pitched teenage female voice",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/English-Bright-High-Pitched-Teenage-Female-v1.wav",
+      "durationMs": 5062,
+      "lang": "en",
+      "gender": "female",
+      "tags": [
+        "Bright",
+        "High-Pitched",
+        "Teenage",
+        "Female"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "en-bright-high-pitched-teenage-male",
+      "series": "en",
+      "name": "Bright High-Pitched Teenage Male",
+      "group": "male",
+      "subtitle": "Teenage / Energetic",
+      "promptText": "Clear bright high-pitched teenage male voice",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/English-Bright-High-Pitched-Teenage-Male-v1.wav",
+      "durationMs": 5062,
+      "lang": "en",
+      "gender": "male",
+      "tags": [
+        "Bright",
+        "High-Pitched",
+        "Teenage",
+        "Male"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "en-exhausted-weak-young-male",
+      "series": "en",
+      "name": "Exhausted Weak Young Male",
+      "group": "male",
+      "subtitle": "Young / Tired",
+      "promptText": "Exhausted breathless weak young male voice",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/English-Exhausted-Weak-Young-Male-v1.wav",
+      "durationMs": 5062,
+      "lang": "en",
+      "gender": "male",
+      "tags": [
+        "Exhausted",
+        "Weak",
+        "Young",
+        "Male"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    },
+    {
+      "id": "en-ultra-high-pitched-teenage-male",
+      "series": "en",
+      "name": "Ultra High-Pitched Teenage Male",
+      "group": "male",
+      "subtitle": "Teenage / Ultra High-Pitched",
+      "promptText": "Ultra high-pitched excited teenage male voice",
+      "nsfw": false,
+      "audioUrl": "/presets/voices/English-Ultra-High-Pitched-Teenage-Male-v1.wav",
+      "durationMs": 5062,
+      "lang": "en",
+      "gender": "male",
+      "tags": [
+        "Ultra High-Pitched",
+        "Teenage",
+        "Male"
+      ],
+      "format": "wav",
+      "sampleRate": 48000
+    }
+  ]
+}

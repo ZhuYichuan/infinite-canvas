@@ -2132,7 +2132,8 @@ export default {
         "categories": {
             "pose": "姿态",
             "costume": "服装",
-            "portrait": "发型"
+            "portrait": "发型",
+            "voice": "声音"
         },
         "renditions": {
             "line": "线稿",

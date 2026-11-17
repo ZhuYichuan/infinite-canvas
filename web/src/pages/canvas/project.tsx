@@ -3454,12 +3454,14 @@ function InfiniteCanvasPage() {
                 const spec = NODE_DEFAULT_SIZE[CanvasNodeType.Audio];
                 const center = targetPosition ?? screenToCanvas((containerRef.current?.getBoundingClientRect().left || 0) + size.width / 2, (containerRef.current?.getBoundingClientRect().top || 0) + size.height / 2);
                 const id = `audio-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+                const isWav = resolvedUrl.toLowerCase().includes(".wav");
+                const mimeType = isWav ? "audio/wav" : "audio/mpeg";
                 setNodes((prev) => [
                     ...prev,
                     {
                         id,
                         type: CanvasNodeType.Audio,
-                        title: generateNextNodeTitle(CanvasNodeType.Audio, nodesRef.current),
+                        title: payload.title || generateNextNodeTitle(CanvasNodeType.Audio, nodesRef.current),
                         position: { x: center.x - spec.width / 2, y: center.y - spec.height / 2 },
                         width: spec.width,
                         height: spec.height,
@@ -3467,8 +3469,9 @@ function InfiniteCanvasPage() {
                             url: resolvedUrl,
                             storageKey: payload.storageKey || "",
                             bytes: 0,
-                            mimeType: "audio/mpeg",
+                            mimeType,
                             durationMs: payload.durationMs,
+                            ...(payload.metadata || {}),
                         }),
                     },
                 ]);

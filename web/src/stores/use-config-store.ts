@@ -32,6 +32,7 @@ import {
     getDefaultComfyuiWorkflows,
     getDefaultComfyWorkflowItems,
 } from "@/services/api/comfyui-default-workflows";
+import { DEFAULT_AUDIO_VOICE, normalizeAudioVoiceValue } from "@/lib/audio-generation";
 import i18n from "@/i18n";
 
 export type ApiCallFormat = "openai" | "gemini" | "comfyui";
@@ -322,7 +323,7 @@ export const defaultConfig: AiConfig = {
     videoModel: "builtin::MiniMax H3 全能 (INT8 6步 SelfLift)",
     textModel: "builtin::Qwen3.5 4B",
     audioModel: "builtin::MiniMax Music 03",
-    audioVoice: "alloy",
+    audioVoice: DEFAULT_AUDIO_VOICE,
     audioFormat: "mp3",
     audioSpeed: "1",
     audioInstructions: "",
@@ -716,7 +717,7 @@ export const useConfigStore = create<ConfigStore>()(
                         videoModel: resolveOption(config.videoModel, defaultConfig.videoModel, "video"),
                         textModel: resolveOption(config.textModel || config.model, defaultConfig.textModel, "text"),
                         audioModel: normalizeModelOptionValue(config.audioModel || defaultConfig.audioModel, channels),
-                        audioVoice: config.audioVoice || defaultConfig.audioVoice,
+                        audioVoice: normalizeAudioVoiceValue(config.audioVoice || defaultConfig.audioVoice),
                         audioFormat: config.audioFormat || defaultConfig.audioFormat,
                         audioSpeed: config.audioSpeed || defaultConfig.audioSpeed,
                         audioInstructions: config.audioInstructions || "",

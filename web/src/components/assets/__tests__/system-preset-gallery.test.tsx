@@ -20,10 +20,30 @@ const dataset: SystemPresetDataset = {
     ],
 };
 
-const loadSystemPresets = vi.fn(() => Promise.resolve(dataset));
+const voiceDataset: SystemPresetDataset = {
+    generatedAt: "2026-11-17",
+    source: "test",
+    series: [{ id: "zh", name: "中文音色", count: 1, nsfw: false, groups: ["全部", "男声"] }],
+    assets: [
+        {
+            id: "zh-confident-young-male",
+            series: "zh",
+            group: "male",
+            name: "冷硬自信青年男声",
+            nsfw: false,
+            audioUrl: "/presets/voices/冷硬自信青年男声-v1.wav",
+            durationMs: 5062,
+            lang: "zh",
+            gender: "male",
+            tags: ["冷硬", "自信"],
+        },
+    ],
+};
+
+const loadSystemPresets = vi.fn((category?: string) => Promise.resolve(category === "voice" ? voiceDataset : dataset));
 vi.mock("@/lib/assets/system-presets", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/assets/system-presets")>()),
-    loadSystemPresets: () => loadSystemPresets(),
+    loadSystemPresets: (cat?: string) => loadSystemPresets(cat),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -107,4 +127,32 @@ it("默认机位取正面，缩略图使用 thumbs 路径", async () => {
     const image = container.querySelector("img") as HTMLImageElement;
     expect(image.getAttribute("src")).toBe("https://ai-pose-gallery.pages.dev/thumbs/full_single_P001_front.jpg");
     expect(image.getAttribute("loading")).toBe("lazy");
+});
+
+it("声音分类渲染音频卡片并派发音频插入载荷", async () => {
+    const onInsert = vi.fn();
+    await act(async () => {
+        root.render(<SystemPresetGallery category="voice" onInsert={onInsert} />);
+    });
+    await act(async () => {
+        await Promise.resolve();
+    });
+
+    expect(nameNodes().join()).toContain("冷硬自信青年男声");
+
+    const insertBtn = Array.from(container.querySelectorAll("button")).find((btn) => btn.textContent?.includes("systemPresets.insert"));
+    expect(insertBtn).toBeDefined();
+
+    await act(async () => {
+        insertBtn?.click();
+    });
+
+    expect(onInsert).toHaveBeenCalledTimes(1);
+    const payload = onInsert.mock.calls[0][0] as InsertAssetPayload;
+    expect(payload.kind).toBe("audio");
+    if (payload.kind === "audio") {
+        expect(payload.url).toBe("/presets/voices/冷硬自信青年男声-v1.wav");
+        expect(payload.title).toBe("音色: 冷硬自信青年男声");
+        expect(payload.metadata?.gender).toBe("male");
+    }
 });
