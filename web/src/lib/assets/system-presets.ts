@@ -134,6 +134,15 @@ export type SystemPresetQuery = {
     includeSensitive?: boolean;
 };
 
+const GENDER_ALIAS_MAP: Record<string, string> = {
+    "男声": "male",
+    "male": "male",
+    "女声": "female",
+    "female": "female",
+    "童声": "child",
+    "child": "child",
+};
+
 /** 预设资产的检索：系列 + 分组 + 关键字（名称/编号/提示词/标签），并按敏感内容开关过滤。 */
 export function filterPresetAssets(assets: SystemPresetAsset[], query: SystemPresetQuery = {}): SystemPresetAsset[] {
     const { series, group, keyword, includeSensitive = false } = query;
@@ -143,14 +152,10 @@ export function filterPresetAssets(assets: SystemPresetAsset[], query: SystemPre
         if (series && asset.series !== series) return false;
         if (group && group !== "全部" && group !== "All") {
             const g = group.toLowerCase();
+            const targetGender = GENDER_ALIAS_MAP[g];
             const matchGroup =
                 asset.group?.toLowerCase() === g ||
-                asset.gender?.toLowerCase() === g ||
-                (g === "男声" && (asset.gender === "male" || asset.group === "male")) ||
-                (g === "女声" && (asset.gender === "female" || asset.group === "female")) ||
-                (g === "童声" && (asset.gender === "child" || asset.group === "child")) ||
-                (g === "male" && (asset.gender === "male" || asset.group === "male")) ||
-                (g === "female" && (asset.gender === "female" || asset.group === "female")) ||
+                (targetGender ? asset.gender?.toLowerCase() === targetGender || asset.group?.toLowerCase() === targetGender : false) ||
                 (asset.tags && asset.tags.some((tag) => tag.toLowerCase() === g));
             if (!matchGroup) return false;
         }

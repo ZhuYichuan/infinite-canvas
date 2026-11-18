@@ -6,6 +6,7 @@ import { CanvasNodeType, type CanvasConnection, type CanvasGenerationReferenceSn
 import { getGenerationResourceNodes, getGroupResourceNodes } from "@/lib/canvas/canvas-resource-references";
 import { getNodeDefinition } from "@/lib/canvas/node-registry";
 import { compileMotionTokens } from "@/lib/canvas/canvas-motion-presets";
+import { resolveAudioExtension, resolveAudioMimeType } from "@/lib/audio-generation";
 
 export type NodeGenerationContext = {
     prompt: string;
@@ -307,14 +308,14 @@ function readReferenceVideo(node: CanvasNodeData): ReferenceVideo | null {
 
 function readReferenceAudio(node: CanvasNodeData): ReferenceAudio | null {
     if (node.type !== CanvasNodeType.Audio || !node.metadata?.content) return null;
-    const isWav = node.metadata.mimeType === "audio/wav" || String(node.metadata.content).toLowerCase().includes(".wav");
-    const ext = isWav ? "wav" : "mp3";
+    const ext = resolveAudioExtension(node.metadata.mimeType || String(node.metadata.content));
+    const mimeType = resolveAudioMimeType(node.metadata.mimeType || String(node.metadata.content));
     const baseTitle = node.title || node.id;
     const safeTitle = baseTitle.endsWith(`.${ext}`) ? baseTitle : `${baseTitle}.${ext}`;
     return {
         id: node.id,
         name: safeTitle,
-        type: isWav ? "audio/wav" : node.metadata.mimeType || "audio/mpeg",
+        type: mimeType,
         url: node.metadata.content,
         storageKey: node.metadata.storageKey,
         durationMs: node.metadata.durationMs,

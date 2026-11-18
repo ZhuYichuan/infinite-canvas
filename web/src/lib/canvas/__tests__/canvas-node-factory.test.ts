@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyNodeConfigPatch, cloneNodeMetadata, createCanvasNode, createDefaultNodeMetadata } from "@/lib/canvas/canvas-node-factory";
+import { applyNodeConfigPatch, audioMetadata, cloneNodeMetadata, createCanvasNode, createDefaultNodeMetadata } from "@/lib/canvas/canvas-node-factory";
 import { CanvasNodeType } from "@/types/canvas";
 import type { CanvasNodeMetadata } from "@/types/canvas";
 
@@ -211,5 +211,29 @@ describe("createCanvasNode with pre-fitted dimensions", () => {
         expect(node.height).toBe(420);
         expect(node.position.x + node.width / 2).toBe(500);
         expect(node.position.y + node.height / 2).toBe(500);
+    });
+});
+
+describe("audioMetadata", () => {
+    it("preserves standard media properties and extra custom voice preset metadata", () => {
+        const meta = audioMetadata({
+            url: "/presets/voices/sample.wav",
+            storageKey: "key-123",
+            bytes: 1024,
+            mimeType: "audio/wav",
+            durationMs: 5062,
+            isPresetVoice: true,
+            presetId: "zh-sample",
+            lang: "zh",
+            gender: "male",
+            tags: ["自信", "冷硬"],
+        });
+        expect(meta.content).toBe("/presets/voices/sample.wav");
+        expect(meta.mimeType).toBe("audio/wav");
+        expect(meta.durationMs).toBe(5062);
+        expect(meta.isPresetVoice).toBe(true);
+        expect(meta.lang).toBe("zh");
+        expect(meta.gender).toBe("male");
+        expect(meta.tags).toEqual(["自信", "冷硬"]);
     });
 });

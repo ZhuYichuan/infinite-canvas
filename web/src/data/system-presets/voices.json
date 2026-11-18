@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-17T10:52:45.760Z",
+  "generatedAt": "2026-11-18T03:20:24.243Z",
   "source": "director/voices",
   "series": [
     {
@@ -8,7 +8,6 @@
       "count": 13,
       "nsfw": false,
       "groups": [
-        "全部",
         "男声",
         "女声",
         "童声"
@@ -20,7 +19,6 @@
       "count": 4,
       "nsfw": false,
       "groups": [
-        "All",
         "Male",
         "Female"
       ]

@@ -56,3 +56,20 @@ export function audioMimeType(format: string) {
     if (format === "pcm") return "audio/pcm";
     return "audio/mpeg";
 }
+
+/** 根据 URL、文件路径或 MIME 类型推断标准音频扩展名 ('wav' | 'mp3' | 'opus' | 'aac' | 'flac') */
+export function resolveAudioExtension(urlOrMime?: string): string {
+    if (!urlOrMime) return "mp3";
+    const lower = urlOrMime.toLowerCase();
+    if (lower.includes(".wav") || lower.includes("audio/wav")) return "wav";
+    if (lower.includes(".ogg") || lower.includes("audio/ogg") || lower.includes(".opus") || lower.includes("audio/opus")) return "opus";
+    if (lower.includes(".aac") || lower.includes("audio/aac")) return "aac";
+    if (lower.includes(".flac") || lower.includes("audio/flac")) return "flac";
+    return "mp3";
+}
+
+/** 根据 URL、文件路径或扩展名推断标准音频 MIME 类型 */
+export function resolveAudioMimeType(urlOrExt?: string): string {
+    const ext = resolveAudioExtension(urlOrExt);
+    return audioMimeType(ext);
+}

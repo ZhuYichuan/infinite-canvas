@@ -100,8 +100,9 @@ export function videoMetadata(video: UploadedFile): CanvasNodeMetadata {
     return { content: video.url, storageKey: video.storageKey, status: "success", naturalWidth: video.width, naturalHeight: video.height, bytes: video.bytes, mimeType: video.mimeType || "video/mp4", durationMs: video.durationMs };
 }
 
-export function audioMetadata(audio: UploadedFile): CanvasNodeMetadata {
-    return { content: audio.url, storageKey: audio.storageKey, status: "success", bytes: audio.bytes, mimeType: audio.mimeType || "audio/mpeg", durationMs: audio.durationMs };
+export function audioMetadata(audio: UploadedFile & Record<string, unknown>): CanvasNodeMetadata {
+    const { url, storageKey, bytes, mimeType, durationMs, ...extra } = audio;
+    return { content: url, storageKey, status: "success", bytes, mimeType: mimeType || "audio/mpeg", durationMs, ...extra };
 }
 
 export function referenceUrl(image: ReferenceImage) {

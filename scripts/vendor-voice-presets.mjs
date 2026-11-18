@@ -18,7 +18,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "..");
 
-const DEFAULT_SOURCE_DIR = "/Users/group/Documents/coder/agentwork/test/director/voices";
+const DEFAULT_SOURCE_DIR =
+    process.env.VOICE_PRESETS_DIR ||
+    (fs.existsSync(path.resolve(REPO_ROOT, "voices"))
+        ? path.resolve(REPO_ROOT, "voices")
+        : "/Users/group/Documents/coder/agentwork/test/director/voices");
 const TARGET_AUDIO_DIR = path.resolve(REPO_ROOT, "web/public/presets/voices");
 const TARGET_JSON_PATH = path.resolve(REPO_ROOT, "web/src/data/system-presets/voices.json");
 
@@ -326,14 +330,14 @@ function main() {
                 name: "中文音色",
                 count: zhCount,
                 nsfw: false,
-                groups: ["全部", "男声", "女声", "童声"],
+                groups: ["男声", "女声", "童声"],
             },
             {
                 id: "en",
                 name: "English Voices",
                 count: enCount,
                 nsfw: false,
-                groups: ["All", "Male", "Female"],
+                groups: ["Male", "Female"],
             },
         ],
         assets,

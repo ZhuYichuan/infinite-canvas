@@ -18,6 +18,7 @@ import {
 } from "./comfyui-progress-channel";
 import type { ReferenceImage } from "@/types/image";
 import type { ReferenceAudio, ReferenceVideo } from "@/types/media";
+import { resolveAudioExtension } from "@/lib/audio-generation";
 
 export { formatIngestSuccessMessage, ingestWorkflow, type IngestOptions, type IngestResult, type DetectedSlotInfo, type AmbiguityInfo } from "./comfyui-adapter";
 import {
@@ -3540,8 +3541,7 @@ export async function submitComfyuiVideoJob(req: ComfyuiVideoRequest): Promise<{
                     const rawUrl = ref?.url || (ref as unknown as { dataUrl?: string })?.dataUrl || (ref as unknown as { src?: string })?.src || "";
                     const resolvedUrl = await resolveMediaUrl(ref?.storageKey, rawUrl);
                     if (resolvedUrl) {
-                        const isWav = ref?.type === "audio/wav" || resolvedUrl.toLowerCase().includes(".wav");
-                        const ext = isWav ? "wav" : "mp3";
+                        const ext = resolveAudioExtension(ref?.type || resolvedUrl);
                         const id = await uploadComfyuiAsset(baseUrl, token, resolvedUrl, `ref_audio_${i + 1}.${ext}`, req.signal);
                         audioAssetIds.push(id);
                     }

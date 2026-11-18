@@ -139,7 +139,7 @@ export function SystemPresetGallery({ category, onCategoryChange, onInsert, vari
             setPlayingId(null);
             setPlayProgress(0);
         }
-    }, [category]);
+    }, [category, series, group, keyword, page]);
 
     useEffect(() => {
         return () => {
@@ -298,6 +298,7 @@ export function SystemPresetGallery({ category, onCategoryChange, onInsert, vari
                                     isPlaying={playingId === asset.id}
                                     progress={playingId === asset.id ? playProgress : 0}
                                     onTogglePlay={() => handleTogglePlay(asset)}
+                                    onSelectTag={(tag) => setKeyword(tag)}
                                     onInsert={onInsert}
                                 />
                             ) : (
@@ -428,6 +429,7 @@ function VoicePresetCard({
     isPlaying,
     progress,
     onTogglePlay,
+    onSelectTag,
     onInsert,
 }: {
     asset: SystemPresetAsset;
@@ -435,6 +437,7 @@ function VoicePresetCard({
     isPlaying: boolean;
     progress: number;
     onTogglePlay: () => void;
+    onSelectTag?: (tag: string) => void;
     onInsert: (payload: InsertAssetPayload) => void;
 }) {
     const { t } = useTranslation();
@@ -506,7 +509,7 @@ function VoicePresetCard({
                             : { background: palette.chipBg, color: palette.cardText }
                     }
                     title={isPlaying ? t("systemPresets.pause", { defaultValue: "暂停" }) : t("systemPresets.play", { defaultValue: "试听" })}
-                    aria-label={isPlaying ? "Pause" : "Play"}
+                    aria-label={isPlaying ? t("systemPresets.pause", { defaultValue: "暂停" }) : t("systemPresets.play", { defaultValue: "试听" })}
                 >
                     {isPlaying ? <Pause className="size-3.5 fill-current" /> : <Play className="size-3.5 fill-current ml-0.5" />}
                 </button>
@@ -521,13 +524,19 @@ function VoicePresetCard({
             {asset.tags?.length ? (
                 <div className="mt-2 flex flex-wrap items-center gap-1">
                     {asset.tags.slice(0, 4).map((tag) => (
-                        <span
+                        <button
+                            type="button"
                             key={tag}
-                            className="rounded px-1.5 py-0.5 text-[9px] font-medium"
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                onSelectTag?.(tag);
+                            }}
+                            className="rounded px-1.5 py-0.5 text-[9px] font-medium transition hover:opacity-80"
                             style={{ background: palette.chipBg, color: palette.chipText }}
+                            title={`${t("systemPresets.search")}: ${tag}`}
                         >
                             {tag}
-                        </span>
+                        </button>
                     ))}
                     {durationSec ? (
                         <span className="ml-auto text-[10px] font-mono opacity-50" style={{ color: palette.muted }}>

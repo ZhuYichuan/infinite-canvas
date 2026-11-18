@@ -48,6 +48,7 @@ import { calculateAlignmentSnap, type AlignmentGuideLine } from "@/lib/canvas/ca
 import { CanvasNodePromptPanel, type CanvasNodeGenerationMode } from "@/components/canvas/canvas-node-prompt-panel";
 import { CanvasToolbar } from "@/components/canvas/canvas-toolbar";
 import { AssetPickerModal, type InsertAssetPayload } from "@/components/canvas/asset-picker-modal";
+import { resolveAudioMimeType } from "@/lib/audio-generation";
 import { CanvasSidePanel } from "@/components/canvas/canvas-side-panel";
 import { CanvasZoomControls } from "@/components/canvas/canvas-zoom-controls";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -3454,8 +3455,7 @@ function InfiniteCanvasPage() {
                 const spec = NODE_DEFAULT_SIZE[CanvasNodeType.Audio];
                 const center = targetPosition ?? screenToCanvas((containerRef.current?.getBoundingClientRect().left || 0) + size.width / 2, (containerRef.current?.getBoundingClientRect().top || 0) + size.height / 2);
                 const id = `audio-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-                const isWav = resolvedUrl.toLowerCase().includes(".wav");
-                const mimeType = isWav ? "audio/wav" : "audio/mpeg";
+                const mimeType = resolveAudioMimeType(resolvedUrl);
                 setNodes((prev) => [
                     ...prev,
                     {
