@@ -7,6 +7,13 @@ description: Implemented changes that still need manual verification
 
 The current release needs manual verification in these areas:
 
+- ComfyUI 工具类工作流（Tools）架构重构与资产归口验证：
+  - 资产与目录归口：验证 `Comfy/Comfy-Api/workflows/tools/` 目录下清晰收录 `DepthVideo`、`H3FaceRefine` 与 `MaskEdit` 三大工具子目录，原 `7_depth_video` 与 `11_h3_face_refine` 已彻底清除；
+  - 前端内置 assets 分类：验证 `web/src/assets/workflows/tools/` 下包含 `video_h3_face_refine_api.json`、`video_depth_reshot_api.json` 与 `i2i_flux2_dev_api.json`，且前端代码编译打包无报错、单元测试正常运行；
+  - 文档索引与链接一致性：验证 `Comfy/Comfy-Api/README.md` 全景图、`workflows/tools/README.md`、各子目录 README 以及 `workflows/2_i2i/README.md` 的跳转链接全部有效无死链；
+  - 视频工具操作连通性：在画布中创建视频节点并生成产物后，点击工具栏中的「深度视频提取」与「人脸修复」按钮，验证对应工具弹窗正常载入对应工具工作流并能正常连线提交执行。
+
+
 - 画布图片节点携带参考图时画幅比例（如 9:16、16:9）生效验证：
   - 插入参考图与指定画幅：在画布中新建一个图片节点，选择模型 Qwen-Image-2.1 全能，从上游连入一张非 9:16 比例的参考图（例如横屏 16:9 或 1:1 图片）；
   - 选择 9:16 画幅并生成：在节点尺寸选择器中选择 9:16，输入提示词并发起生成；

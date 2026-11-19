@@ -1,7 +1,7 @@
 {
   "2": {
     "inputs": {
-      "detector": "segm/person_yolov8m-seg.pt",
+      "detector": "segm\\person_yolov8m-seg.pt",
       "confidence": 0.35,
       "crop_factor": 3,
       "canvas_width": [
@@ -20,7 +20,7 @@
       "identity_track": true,
       "identity_threshold": 0.28,
       "select": "largest_face",
-      "fallback_detector": "bbox/face_yolov8m.pt",
+      "fallback_detector": "bbox\\face_yolov8m.pt",
       "fallback_head_frac": 0.5,
       "select_index": 0,
       "identity_model": "clip_vision",
@@ -391,7 +391,7 @@
     },
     "class_type": "UNETLoader",
     "_meta": {
-      "title": "H3 model"
+      "title": "select_models_diffusion_models"
     }
   },
   "109": {
@@ -402,13 +402,12 @@
     },
     "class_type": "CLIPLoader",
     "_meta": {
-      "title": "Text encoder"
+      "title": "select_models_clip"
     }
   },
   "112": {
     "inputs": {
-      "file": "canvas-video-video-1790494457326-r0ogf.mp4",
-      "video-preview": ""
+      "file": "canvas-video-video-1790494457326-r0ogf.mp4"
     },
     "class_type": "LoadVideo",
     "_meta": {

@@ -99,7 +99,7 @@
     },
     "class_type": "UNETLoader",
     "_meta": {
-      "title": "UNet加载器"
+      "title": "select_models_diffusion_models"
     }
   },
   "14": {
@@ -110,7 +110,7 @@
     },
     "class_type": "CLIPLoader",
     "_meta": {
-      "title": "加载CLIP"
+      "title": "select_models_clip"
     }
   },
   "16": {
@@ -484,7 +484,7 @@
       "w_min": 1,
       "w_max": 1,
       "upscaler_model": "minimax_h3_latent_upscaler_3d_conv_v1_fp32.pth",
-      "highres_tiling": false,
+      "highres_tiling": true,
       "upscaler_unload": true,
       "model": [
         "201",

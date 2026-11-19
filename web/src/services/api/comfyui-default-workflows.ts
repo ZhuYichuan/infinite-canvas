@@ -2,7 +2,7 @@ import type { ComfyuiWorkflow, ComfyWorkflowItem } from "@/stores/use-config-sto
 
 // Builtin channel workflows (unified for local and cloud ComfyUI instances)
 import t2iZImageTurboJson from "@/assets/workflows/t2i_z_image_turbo_api.json";
-import i2iFlux2DevJson from "@/assets/workflows/i2i_flux2_dev_api.json";
+import i2iFlux2DevJson from "@/assets/workflows/tools/i2i_flux2_dev_api.json";
 import inpaintQwenImageJson from "@/assets/workflows/inpaint_qwen_image_api.json";
 import textQwen35Json from "@/assets/workflows/text_qwen3_5_api.json";
 import omniVideoFp8Json from "@/assets/workflows/video_minimax_h3_omni_fp8_20step_api.json";
@@ -17,8 +17,8 @@ import frameVideoInt8PikaJson from "@/assets/workflows/video_minimax_h3_frame_in
 import frameVideoInt8SelfLiftJson from "@/assets/workflows/video_minimax_h3_frame_int8_6step_selflift_api.json";
 import qwenImage21Json from "@/assets/workflows/qwen_image_21_api.json";
 import audioMinimaxMusic3Json from "@/assets/workflows/audio_minimax_music_3_api.json";
-import videoH3FaceRefineJson from "@/assets/workflows/video_h3_face_refine_api.json";
-import videoDepthReshotJson from "@/assets/workflows/video_depth_reshot_api.json";
+import videoH3FaceRefineJson from "@/assets/workflows/tools/video_h3_face_refine_api.json";
+import videoDepthReshotJson from "@/assets/workflows/tools/video_depth_reshot_api.json";
 
 // Built-in single workflow definitions
 export const DEFAULT_BUILTIN_COMFYUI_DEPTH_VIDEO_WORKFLOW: ComfyuiWorkflow = {

@@ -16,9 +16,9 @@
 | **4** | **文本生成 / 反推 (Text)** | [文本生成工作流](./workflows/4_text/) | `Qwen3.5 4B` | `diffusion_models/qwen3.5_4b_bf16.safetensors` | 自回归 | 4G ~ 6G | 轻量端侧 4B 语言模型、支持提示词自动扩写与图像反推提示词、数据纯本地离线保密 |
 | **5** | **全能参考视频 (Omni Video)** | [全能参考视频工作流](./workflows/5_omni_video/) | `MiniMax H3 ref2va` | **INT8版**: `diffusion_models/Minimax-h3_Singularity_ref2va_v1.3_int8.safetensors` (SelfLift)<br/>`diffusion_models/minimax_h3_ref2va_int8_convrot.safetensors` (Convrot, 约 34 GB)<br/>**FP8版**: `diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors`<br/>**BF16版**: `diffusion_models/minimax_h3_ref2va_bf16.safetensors`<br/>**上采样器**: `latent_upscaler/minimax_h3_latent_upscaler_3d_conv_v1_fp32.pth`<br/>**LoRA**: `loras/pika_h3_flex_ref2va_v1_bf16.safetensors`<br/>`loras/H3-Licon-VBVR-I2V.safetensors`<br/>`loras/minimax_h3_pdmd_4step_lora_avg_rank_57_bf16.safetensors`<br/>`loras/minimax_h3_ref2v_lightx2v_turbo_4step_v0.1...safetensors`<br/>**Text**: `text_encoders/qwen3vl_32b_minimax_h3...safetensors`<br/>**VAE**: `minimax_h3_video_vae_fp16`, `minimax_h3_audio_vae_fp32` | 4步 (PDMD INT8/FP8)<br/>6步 (SelfLift INT8)<br/>6步 (Pika INT8)<br/>20步 (FP8)<br/>8步 (Turbo)<br/>20步 (BF16高精) | 16G ~ 24G+ | 首创多模态参考（最多 9 图 + 3 视频 + 3 音频）、原生音画潜空间联合生成、支持 EasyCache 去噪缓存与 4 步 PDMD 极速出片、SelfLift 渐进式超分采样打破高分辨率显存瓶颈、INT8 旋转量化版用于无 FP8 硬件加速环境、Pika Flex 6 步蒸馏换取更高质感 |
 | **6** | **首尾帧视频 (Frame Video)** | [首尾帧视频工作流](./workflows/6_frame_video/) | `MiniMax H3 fl2va` | **INT8版**: `diffusion_models/Minimax-h3_Singularity_ref2va_v1.3_int8.safetensors` (SelfLift)<br/>`diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors` (Convrot, 约 34 GB)<br/>**FP8版**: `diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors`<br/>**BF16版**: `diffusion_models/minimax_h3_fl2va_bf16.safetensors`<br/>**上采样器**: `latent_upscaler/minimax_h3_latent_upscaler_3d_conv_v1_fp32.pth`<br/>**LoRA**: `loras/pika_h3_flex_fl2va_v1_bf16.safetensors`<br/>`loras/H3-Licon-VBVR-I2V.safetensors`<br/>`loras/minimax_h3_pdmd_4step_lora_avg_rank_57_bf16.safetensors`<br/>`loras/minimax_h3_ref2v_lightx2v_turbo_4step_v0.1...safetensors`<br/>辅助模型同全能视频 | 4步 (PDMD INT8/FP8)<br/>6步 (SelfLift INT8)<br/>6步 (Pika INT8)<br/>20步 (FP8)<br/>8步 (Turbo)<br/>20步 (BF16高精) | 16G ~ 24G+ | 精准锚定起始帧与结束帧、运镜与动作平滑插值过渡、支持 4 步 PDMD 极速首尾帧插值、SelfLift 渐进超分低显存高清过渡、音画同步生成、INT8 旋转量化版用于无 FP8 硬件加速环境、Pika Flex 6 步蒸馏换取更平滑过渡 |
-| **7** | **视频深度估计 (Depth Video)** | [深度估计工作流](./workflows/7_depth_video/) | `Video Depth Anything Small` | `~/.cache/huggingface/hub/models--depth-anything--Video-Depth-Anything-Small/` | 单目时序前向推理 | 3G (Fast) ~ 12G (Full) | 「复制走位与运镜，不复制演员与画风」：时序连续深度视频提取、32帧滑动窗口平滑对齐、居中裁切防黑边、供 H3 或 ControlNet 强结构参考 |
+| **7** | **视频深度估计 (Depth Video)** | [深度估计工作流](./workflows/tools/DepthVideo/) | `Video Depth Anything Small` | `~/.cache/huggingface/hub/models--depth-anything--Video-Depth-Anything-Small/` | 单目时序前向推理 | 3G (Fast) ~ 12G (Full) | 「复制走位与运镜，不复制演员与画风」：时序连续深度视频提取、32帧滑动窗口平滑对齐、居中裁切防黑边、供 H3 或 ControlNet 强结构参考 |
 | **8** | **音乐与音频 (Audio / Music)** | [音频生成工作流](./workflows/10_audio/) | `MiniMax Music 03` | `diffusion_models/minimax_music3_dit_fp16.safetensors`<br/>`text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors`<br/>`vae/minimax_music3_dav.safetensors` | 30 步 | 8G ~ 16G+ | 扩散音乐模型、双文本驱动（风格三段式 + 结构歌词）、支持最长 5 分钟完整歌曲与纯伴奏 |
-| **9** | **视频人脸精修 (Face Refine)** | [人脸精修工作流](./workflows/11_h3_face_refine/) | `MiniMax H3 ref2va`<br/>+ Turbo LoRA | `diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors`<br/>`loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`<br/>`ultralytics/segm/person_yolov8m-seg.pt` | 8 步 (Turbo) | 16G ~ 24G+ | 针对生成视频远景小脸与微表情崩坏，基于 YOLO 时序追踪裁剪、按帧像素尺寸自适应去噪与原生口型音频锁无缝修复 |
+| **9** | **视频人脸精修 (Face Refine)** | [人脸精修工作流](./workflows/tools/H3FaceRefine/) | `MiniMax H3 ref2va`<br/>+ Turbo LoRA | `diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors`<br/>`loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`<br/>`ultralytics/segm/person_yolov8m-seg.pt` | 8 步 (Turbo) | 16G ~ 24G+ | 针对生成视频远景小脸与微表情崩坏，基于 YOLO 时序追踪裁剪、按帧像素尺寸自适应去噪与原生口型音频锁无缝修复 |
 
 ---
 
@@ -37,9 +37,8 @@ Comfy/Comfy-Api/
     │   └── z_image_turbo_workflow.json     # ComfyUI 可视化工作流
     ├── 2_i2i/                              # 2. 图生图工作流 (Image to Image)
     │   ├── README.md
-    │   ├── flux2_dev_i2i_api.json          # Flux2.Dev Flow Matching 风格迁移
     │   ├── qwen_image_21_api.json          # Qwen-Image-2.1 多图参考图生图 (支持最多 10 张参考图)
-    │   └── flux2_dev_i2i_workflow.json
+    │   └── qwen_image_21_workflow.json
     ├── 3_inpaint/                          # 3. 局部编辑工作流 (Inpaint)
     │   ├── README.md
     │   ├── qwen_image_inpaint_api.json
@@ -76,18 +75,24 @@ Comfy/Comfy-Api/
     │   ├── minimax_h3_fl2va_bf16_8step_turbo_api.json # 极速 Turbo 8 步
     │   ├── minimax_h3_fl2va_bf16_20step_api.json      # 全量 20 步
     │   └── minimax_h3_fl2va_workflow.json             # UI 工作流
-    ├── 7_depth_video/                      # 7. 视频深度估计工作流 (Depth Video)
-    │   ├── README.md                       # 说明与参数契约 (ReShotDepthVideo, LoadVideo, SaveVideo)
-    │   ├── depth_video_api.json            # API 格式工作流
-    │   └── depth_video_workflow.json       # UI 可视化工作流
     ├── 10_audio/                           # 8. 音频与音乐工作流 (Audio / Music)
     │   ├── README.md                       # 说明与插槽契约 (caption, lyrics, duration, seed -> output_audio)
     │   ├── audio_minimax_music_3_api.json  # MiniMax Music 03 API 格式
     │   └── audio_minimax_music_3_workflow.json # UI 工作流
-    └── 11_h3_face_refine/                  # 9. 视频人脸追踪精修工作流 (Face Refine)
-        ├── README.md                       # 说明与插槽契约 (ref_video_01, ref_image_01..08, prompt -> output)
-        ├── H3_Face_Refine_Auto_Select_Api.json      # API 格式工作流
-        └── H3_Face_Refine_Auto_Select_workflow.json # UI 可视化工作流
+    └── tools/                              # 工具类与辅助增强工作流 (Tools)
+        ├── README.md                       # 工具类工作流总览
+        ├── DepthVideo/                     # 7. 视频深度估计提取工作流
+        │   ├── README.md
+        │   ├── depth_video_api.json
+        │   └── depth_video_workflow.json
+        ├── H3FaceRefine/                   # 9. 视频人脸追踪精修工作流
+        │   ├── README.md
+        │   ├── H3_Face_Refine_Auto_Select_Api.json
+        │   └── H3_Face_Refine_Auto_Select_workflow.json
+        └── MaskEdit/                       # 图像风格迁移与多图参考工作流
+            ├── README.md
+            ├── flux2_dev_i2i_api.json
+            └── flux2_dev_i2i_workflow.json
 ```
 
 ---

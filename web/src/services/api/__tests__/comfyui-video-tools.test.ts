@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { ComfyuiAbortedError, requestComfyuiVideo, resetComfyuiBatchPollers, submitComfyuiVideoJob, type ComfyuiVideoRequest } from "@/services/api/comfyui";
 import { defaultConfig, type AiConfig, type ModelChannel, type WorkflowCategory } from "@/stores/use-config-store";
-import faceRefineWorkflow from "@/assets/workflows/video_h3_face_refine_api.json";
+import faceRefineWorkflow from "@/assets/workflows/tools/video_h3_face_refine_api.json";
 
 vi.mock("localforage", () => ({ default: { createInstance: () => ({ setItem: vi.fn(async () => undefined), getItem: vi.fn(async () => null) }) } }));
 

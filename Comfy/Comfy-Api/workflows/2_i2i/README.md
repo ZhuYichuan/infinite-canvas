@@ -1,6 +1,9 @@
 # 2. 图生图工作流目录 (Image to Image)
 
-本目录收录系统内置的高精度图生图与多图参考编辑工作流，支持提示词引导下的垫图生成、多图特征融合、风格迁移与一致性角色重塑。包含以下两款核心模型工作流：
+本目录收录系统内置的主力图生图与多图参考工作流，支持提示词引导下的垫图生成、多图特征融合、风格迁移与一致性角色重塑。
+
+> [!NOTE]
+> 原收录于本目录的 **Flux2.Dev 图生图工作流** 已统一归入系统工具类工作流目录，详见：[`../tools/MaskEdit/README.md`](../tools/MaskEdit/README.md)。
 
 ---
 
@@ -8,28 +11,14 @@
 
 | 工作流名称 | 对应文件 | 核心模型 | 采样步数 | 核心特性 |
 | :--- | :--- | :--- | :---: | :--- |
-| **Flux2.Dev 图生图 (默认)** | [`flux2_dev_i2i_api.json`](./flux2_dev_i2i_api.json) | `Flux2.Dev` (FP8 + Turbo LoRA) | 8~16 步 | Flow Matching 架构、顶级画面质感与细节刻画、多图特征融合 |
 | **Qwen-Image-2.1 多图参考** | [`qwen_image_21_api.json`](./qwen_image_21_api.json) | `Qwen-Image-2.1` (BF16) | 25 步 | 支持最多 10 张参考图输入、Qwen3-VL 8B 视觉特征提取、无参考图时自动平滑回退纯文生图 |
 
 可视化工程文件：
-- [`flux2_dev_i2i_workflow.json`](./flux2_dev_i2i_workflow.json)：ComfyUI 可视化拖拽查看编辑图
+- [`qwen_image_21_workflow.json`](./qwen_image_21_workflow.json)：ComfyUI 可视化拖拽查看编辑图
 
 ---
 
-## 模型一：Flux2.Dev (经典版)
-
-- **模型名称**: `Flux2.Dev`
-- **适用场景**: 提示词控制图生图、参考图特征融合、风格迁移与一致性角色重塑。
-- **必要权重文件（存放在 ComfyUI `models/` 目录）**:
-  - `diffusion_models/flux2_dev_fp8mixed.safetensors`
-  - `loras/Flux2TurboComfyv2.safetensors`
-  - `text_encoders/mistral_3_small_flux2_fp8.safetensors`
-  - `vae/flux2-vae.safetensors`
-- **特点**: Flow Matching 架构，8~16 步 Turbo 加速，显存推荐 16GB / 24GB。
-
----
-
-## 模型二：Qwen-Image-2.1 (多图超大容量版)
+## 核心模型：Qwen-Image-2.1 (多图超大容量版)
 
 - **模型名称**: `Qwen-Image-2.1`
 - **适用场景**: 复杂多角色、多道具或多风格的综合参考生图，最大容量支持 10 张图片联合垫图。

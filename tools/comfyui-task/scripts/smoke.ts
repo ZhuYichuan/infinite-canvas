@@ -9,7 +9,8 @@ const DEMO_DIR = resolve(import.meta.dirname, "../../../Comfy/Comfy-Api/workflow
 
 const tests: Array<{ file: string; needs: { prompt: boolean; width: boolean; height: boolean; refImages: number } }> = [
     { file: "1_t2i/z_image_turbo_api.json", needs: { prompt: true, width: true, height: true, refImages: 0 } },
-    { file: "2_i2i/flux2_dev_i2i_api.json", needs: { prompt: true, width: true, height: true, refImages: 2 } },
+    { file: "tools/MaskEdit/flux2_dev_i2i_api.json", needs: { prompt: true, width: true, height: true, refImages: 2 } },
+    { file: "2_i2i/qwen_image_21_api.json", needs: { prompt: true, width: true, height: true, refImages: 10 } },
 ];
 
 let pass = 0;

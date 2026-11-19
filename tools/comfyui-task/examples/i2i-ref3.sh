@@ -11,7 +11,7 @@ HEIGHT="${6:-1024}"
 shift 6
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEMO_DIR="${SCRIPT_DIR}/../../../Comfy/Comfy-Api/workflows/2_i2i"
+DEMO_DIR="${SCRIPT_DIR}/../../../Comfy/Comfy-Api/workflows/tools/MaskEdit"
 
 cat "${DEMO_DIR}/flux2_dev_i2i_api.json" \
   | bun run "${SCRIPT_DIR}/../bin/comfyui-task" run \

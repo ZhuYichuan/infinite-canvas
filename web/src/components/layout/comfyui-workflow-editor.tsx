@@ -53,6 +53,13 @@ const BUILTIN_WORKFLOW_IDENTIFIERS = new Set([
     "Qwen-Image-2.1 文生图",
     "Qwen-Image-2.1 多图参考图生图",
     "Qwen-Image-2.1 全能生图",
+    "tools/i2i_flux2_dev_api.json",
+    "video_h3_face_refine_api.json",
+    "tools/video_h3_face_refine_api.json",
+    "MiniMax H3 人脸修复",
+    "video_depth_reshot_api.json",
+    "tools/video_depth_reshot_api.json",
+    "ReShot 深度视频提取",
 ]);
 
 export type ComfyuiWorkflowEditorProps = {
