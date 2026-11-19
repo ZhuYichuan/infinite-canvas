@@ -6,8 +6,6 @@ import type {
 } from "./types";
 import {
     videoMinimaxH3OmniFp8PdmdProfile,
-    videoMinimaxH3OmniFp8Profile,
-    videoMinimaxH3OmniInt8PdmdProfile,
     videoMinimaxH3OmniInt8PikaProfile,
     videoMinimaxH3OmniInt8SelfLiftProfile,
     videoMinimaxH3OmniProfile,
@@ -15,8 +13,6 @@ import {
 } from "./video-minimax-h3-omni";
 import {
     videoMinimaxH3FrameFp8PdmdProfile,
-    videoMinimaxH3FrameFp8Profile,
-    videoMinimaxH3FrameInt8PdmdProfile,
     videoMinimaxH3FrameInt8PikaProfile,
     videoMinimaxH3FrameInt8SelfLiftProfile,
     videoMinimaxH3FrameProfile,
@@ -50,20 +46,16 @@ export * from "./audio-models";
 export * from "./constraint-engine";
 
 /**
- * 系统内置视频工作流模型清单（4 款 FP8 + 6 款 INT8 量化模型）
+ * 系统内置视频工作流模型清单（收敛为 6 款精选模型：极速 FP8 4步、超分 INT8 6步 SelfLift 与质感 INT8 6步 Pika）
  * 顺序敏感：FP8 4步 PDMD 必须首位，作为视频节点的默认回退模型
  */
 export const BUILTIN_VIDEO_WORKFLOW_MODELS: WorkflowModelProfile[] = [
     videoMinimaxH3OmniFp8PdmdProfile,
-    videoMinimaxH3OmniFp8Profile,
     videoMinimaxH3FrameFp8PdmdProfile,
-    videoMinimaxH3FrameFp8Profile,
-    videoMinimaxH3OmniInt8PdmdProfile,
-    videoMinimaxH3FrameInt8PdmdProfile,
-    videoMinimaxH3OmniInt8PikaProfile,
-    videoMinimaxH3FrameInt8PikaProfile,
     videoMinimaxH3OmniInt8SelfLiftProfile,
     videoMinimaxH3FrameInt8SelfLiftProfile,
+    videoMinimaxH3OmniInt8PikaProfile,
+    videoMinimaxH3FrameInt8PikaProfile,
 ];
 
 /**
@@ -111,9 +103,15 @@ export function getModelProfile(modelIdOrCategory?: string): WorkflowModelProfil
         if (matched) return matched;
     }
 
-    // 2. 匹配历史别名
+    // 2. 匹配历史别名与已废弃规格平滑回退
     if (clean === "video_minimax_h3_omni") return videoMinimaxH3OmniFp8PdmdProfile;
     if (clean === "video_minimax_h3_frame") return videoMinimaxH3FrameFp8PdmdProfile;
+    if (clean === "omni-video-minimax-h3-fp8" || clean === "omni-video-minimax-h3-int8-4step-pdmd") {
+        return videoMinimaxH3OmniInt8SelfLiftProfile;
+    }
+    if (clean === "frame-video-minimax-h3-fp8" || clean === "frame-video-minimax-h3-int8-4step-pdmd") {
+        return videoMinimaxH3FrameInt8SelfLiftProfile;
+    }
 
     // 3. 匹配分类名称或简短别名
     const lower = clean.toLowerCase();
@@ -121,13 +119,13 @@ export function getModelProfile(modelIdOrCategory?: string): WorkflowModelProfil
         return videoMinimaxH3OmniFp8PdmdProfile;
     }
     if (lower === "omni 20" || lower === "omni_20") {
-        return videoMinimaxH3OmniFp8Profile;
+        return videoMinimaxH3OmniInt8SelfLiftProfile;
     }
     if (lower === "frame" || lower === "framevideo" || lower === "frame 4" || lower === "frame_4") {
         return videoMinimaxH3FrameFp8PdmdProfile;
     }
     if (lower === "frame 20" || lower === "frame_20") {
-        return videoMinimaxH3FrameFp8Profile;
+        return videoMinimaxH3FrameInt8SelfLiftProfile;
     }
 
     // 4. 图片模型别名匹配

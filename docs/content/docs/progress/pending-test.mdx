@@ -7,6 +7,13 @@ description: Implemented changes that still need manual verification
 
 The current release needs manual verification in these areas:
 
+- 视频生成模型精炼与冗余工作流移除（`int8_4step_pdmd` 与 `fp8_20step`）验证：
+  - 视频模型选项收敛：在画布新建视频节点，点击模型选择器，验证全能视频与首尾帧视频各精简为 3 档（极速 FP8 4步、系统默认 INT8 6步 SelfLift、质感 INT8 6步 Pika），不再出现 `20步` 与 `INT8 4步` 选项；
+  - 旧节点平滑回退：验证先前使用 `omni-video-minimax-h3-fp8` 或 `int8-4step-pdmd` 的历史视频节点在载入时自动安全映射为推荐的 SelfLift 超分模型，不发生红屏报错并能正常触发生成；
+  - 使用指南页面下载同步：访问「使用指南」页面（`/guide`），检查全能视频与首尾帧视频的变体下载卡片中，已移除 `fp8_20` 与 `int8_4step` 下载项，无 404 死链；
+  - 渠道与主机白名单：在「渠道设置」中查看主机支持模型列表，验证默认支持模型数收敛为 12 款，未包含已下架的 4 款冗余视频模型。
+
+
 - ComfyUI 工具类工作流（Tools）架构重构与资产归口验证：
   - 资产与目录归口：验证 `Comfy/Comfy-Api/workflows/tools/` 目录下清晰收录 `DepthVideo`、`H3FaceRefine` 与 `MaskEdit` 三大工具子目录，原 `7_depth_video` 与 `11_h3_face_refine` 已彻底清除；
   - 前端内置 assets 分类：验证 `web/src/assets/workflows/tools/` 下包含 `video_h3_face_refine_api.json`、`video_depth_reshot_api.json` 与 `i2i_flux2_dev_api.json`，且前端代码编译打包无报错、单元测试正常运行；

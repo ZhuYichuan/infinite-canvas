@@ -18,10 +18,8 @@ import {
     resolveVideoModelIdFromWorkflowId,
     validateModelExecution,
     videoMinimaxH3FrameFp8PdmdProfile,
-    videoMinimaxH3FrameFp8Profile,
     videoMinimaxH3FrameProfile,
     videoMinimaxH3OmniFp8PdmdProfile,
-    videoMinimaxH3OmniFp8Profile,
     videoMinimaxH3OmniProfile,
     MINIMAX_H3_SIZES,
     getDslMiddleSize,
@@ -30,20 +28,16 @@ import {
     parseImageSizeTierAndRatio,
 } from "../index";
 
-describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
-    it("registers 4 FP8 + 6 INT8 models and excludes BF16", () => {
-        expect(BUILTIN_VIDEO_WORKFLOW_MODELS.length).toBe(10);
+describe("Workflow Model Profiles (MiniMax H3 6 Video Models)", () => {
+    it("registers 2 FP8 + 4 INT8 models and excludes BF16 and deprecated profiles", () => {
+        expect(BUILTIN_VIDEO_WORKFLOW_MODELS.length).toBe(6);
         expect(BUILTIN_VIDEO_WORKFLOW_MODELS.map((m) => m.id)).toEqual([
             "omni-video-minimax-h3-fp8-4step-pdmd",
-            "omni-video-minimax-h3-fp8",
             "frame-video-minimax-h3-fp8-4step-pdmd",
-            "frame-video-minimax-h3-fp8",
-            "omni-video-minimax-h3-int8-4step-pdmd",
-            "frame-video-minimax-h3-int8-4step-pdmd",
-            "omni-video-minimax-h3-int8-6step-pika",
-            "frame-video-minimax-h3-int8-6step-pika",
             "omni-video-minimax-h3-int8-6step-selflift",
             "frame-video-minimax-h3-int8-6step-selflift",
+            "omni-video-minimax-h3-int8-6step-pika",
+            "frame-video-minimax-h3-int8-6step-pika",
         ]);
 
         // BF16 models should be completely purged
@@ -51,6 +45,12 @@ describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
         expect(getModelProfile("omni-video-minimax-h3-bf16-20step")).toBeUndefined();
         expect(getModelProfile("frame-video-minimax-h3-bf16-turbo")).toBeUndefined();
         expect(getModelProfile("frame-video-minimax-h3-bf16-20step")).toBeUndefined();
+
+        // Deprecated 20step and int8-4step fallback smoothly
+        expect(getModelProfile("omni-video-minimax-h3-fp8")?.id).toBe("omni-video-minimax-h3-int8-6step-selflift");
+        expect(getModelProfile("omni-video-minimax-h3-int8-4step-pdmd")?.id).toBe("omni-video-minimax-h3-int8-6step-selflift");
+        expect(getModelProfile("frame-video-minimax-h3-fp8")?.id).toBe("frame-video-minimax-h3-int8-6step-selflift");
+        expect(getModelProfile("frame-video-minimax-h3-int8-4step-pdmd")?.id).toBe("frame-video-minimax-h3-int8-6step-selflift");
     });
 
     it("registers omni-video-minimax-h3-fp8-4step-pdmd with 4 steps", () => {
@@ -68,12 +68,6 @@ describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
         expect(profile?.capabilityConfig.duration?.tags).toEqual([5, 10, 15]);
     });
 
-    it("registers omni-video-minimax-h3-fp8 with 20 steps", () => {
-        const profile = getModelProfile("omni-video-minimax-h3-fp8");
-        expect(profile).toBeDefined();
-        expect(profile?.steps).toBe(20);
-    });
-
     it("registers frame-video-minimax-h3-fp8-4step-pdmd with 4 steps and 0-2 frames quota", () => {
         const profile = getModelProfile("frame-video-minimax-h3-fp8-4step-pdmd");
         expect(profile).toBeDefined();
@@ -86,50 +80,20 @@ describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
         expect(profile?.capabilityConfig.references.maxAudios).toBe(0);
     });
 
-    it("registers frame-video-minimax-h3-fp8 with 20 steps", () => {
-        const profile = getModelProfile("frame-video-minimax-h3-fp8");
-        expect(profile).toBeDefined();
-        expect(profile?.steps).toBe(20);
-    });
-
-    it("registers INT8 ConvRot models with the exact same capability contract as their FP8 siblings", () => {
-        const omniFp8 = getModelProfile("omni-video-minimax-h3-fp8-4step-pdmd")!;
-        const omniInt8 = getModelProfile("omni-video-minimax-h3-int8-4step-pdmd")!;
-        expect(omniInt8).toBeDefined();
-        expect(omniInt8.category).toBe("omniVideo");
-        expect(omniInt8.steps).toBe(4);
-        expect(omniInt8.capabilityConfig).toEqual(omniFp8.capabilityConfig);
-        expect(omniInt8.slotMapping).toEqual(omniFp8.slotMapping);
-        expect(omniInt8.supportedTools).toEqual(omniFp8.supportedTools);
-
-        const frameFp8 = getModelProfile("frame-video-minimax-h3-fp8-4step-pdmd")!;
-        const frameInt8 = getModelProfile("frame-video-minimax-h3-int8-4step-pdmd")!;
-        expect(frameInt8).toBeDefined();
-        expect(frameInt8.category).toBe("frameVideo");
-        expect(frameInt8.steps).toBe(4);
-        expect(frameInt8.capabilityConfig).toEqual(frameFp8.capabilityConfig);
-        expect(frameInt8.slotMapping).toEqual(frameFp8.slotMapping);
-        expect(frameInt8.supportedTools).toEqual(frameFp8.supportedTools);
-    });
-
-    it("registers Pika 6-step models sharing the INT8 4-step capability contract", () => {
-        const omniPdmd = getModelProfile("omni-video-minimax-h3-int8-4step-pdmd")!;
+    it("registers Pika 6-step models sharing the omni capability contract", () => {
         const omniPika = getModelProfile("omni-video-minimax-h3-int8-6step-pika")!;
         expect(omniPika).toBeDefined();
         expect(omniPika.category).toBe("omniVideo");
         expect(omniPika.steps).toBe(6);
-        expect(omniPika.capabilityConfig).toEqual(omniPdmd.capabilityConfig);
-        expect(omniPika.slotMapping).toEqual(omniPdmd.slotMapping);
-        expect(omniPika.supportedTools).toEqual(omniPdmd.supportedTools);
+        expect(omniPika.capabilityConfig.references.maxImages).toBe(9);
+        expect(omniPika.supportedTools).toEqual({ faceRefine: true, depthVideo: true });
 
-        const framePdmd = getModelProfile("frame-video-minimax-h3-int8-4step-pdmd")!;
         const framePika = getModelProfile("frame-video-minimax-h3-int8-6step-pika")!;
         expect(framePika).toBeDefined();
         expect(framePika.category).toBe("frameVideo");
         expect(framePika.steps).toBe(6);
-        expect(framePika.capabilityConfig).toEqual(framePdmd.capabilityConfig);
-        expect(framePika.slotMapping).toEqual(framePdmd.slotMapping);
-        expect(framePika.supportedTools).toEqual(framePdmd.supportedTools);
+        expect(framePika.capabilityConfig.references.maxImages).toBe(2);
+        expect(framePika.supportedTools).toEqual({ faceRefine: true, depthVideo: true });
     });
 
     it("registers SelfLift 6-step models sharing the INT8 capability contract", () => {
@@ -164,15 +128,11 @@ describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
         expect(getDslMiddleSize(["invalid"], "16:9")).toBe("1344x768");
     });
 
-    it("resolves sibling models across omni/frame mode switches without dropping the INT8 family", () => {
-        expect(resolveVideoModelIdForMode("omni-video-minimax-h3-int8-4step-pdmd", "frame"))
-            .toBe("frame-video-minimax-h3-int8-4step-pdmd");
-        expect(resolveVideoModelIdForMode("frame-video-minimax-h3-int8-4step-pdmd", "omni"))
-            .toBe("omni-video-minimax-h3-int8-4step-pdmd");
+    it("resolves sibling models across omni/frame mode switches without dropping the model family", () => {
         expect(resolveVideoModelIdForMode("omni-video-minimax-h3-fp8-4step-pdmd", "frame"))
             .toBe("frame-video-minimax-h3-fp8-4step-pdmd");
-        expect(resolveVideoModelIdForMode("omni-video-minimax-h3-fp8", "frame"))
-            .toBe("frame-video-minimax-h3-fp8");
+        expect(resolveVideoModelIdForMode("frame-video-minimax-h3-fp8-4step-pdmd", "omni"))
+            .toBe("omni-video-minimax-h3-fp8-4step-pdmd");
         expect(resolveVideoModelIdForMode(undefined, "frame"))
             .toBe("frame-video-minimax-h3-fp8-4step-pdmd");
     });
@@ -192,8 +152,6 @@ describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
     });
 
     it("resolves video model id from channel workflow id", () => {
-        expect(resolveVideoModelIdFromWorkflowId("builtin-omni-video-minimax-h3-int8-4step-pdmd"))
-            .toBe("omni-video-minimax-h3-int8-4step-pdmd");
         expect(resolveVideoModelIdFromWorkflowId("builtin-frame-video-minimax-h3-fp8-4step-pdmd"))
             .toBe("frame-video-minimax-h3-fp8-4step-pdmd");
         expect(resolveVideoModelIdFromWorkflowId("builtin-omni-video-minimax-h3-int8-6step-pika"))
@@ -212,9 +170,9 @@ describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
         expect(getModelProfile("video_minimax_h3_omni")?.id).toBe("omni-video-minimax-h3-fp8-4step-pdmd");
         expect(getModelProfile("video_minimax_h3_frame")?.id).toBe("frame-video-minimax-h3-fp8-4step-pdmd");
         expect(getModelProfile("omniVideo")?.id).toBe("omni-video-minimax-h3-fp8-4step-pdmd");
-        expect(getModelProfile("omni 20")?.id).toBe("omni-video-minimax-h3-fp8");
+        expect(getModelProfile("omni 20")?.id).toBe("omni-video-minimax-h3-int8-6step-selflift");
         expect(getModelProfile("frameVideo")?.id).toBe("frame-video-minimax-h3-fp8-4step-pdmd");
-        expect(getModelProfile("frame 20")?.id).toBe("frame-video-minimax-h3-fp8");
+        expect(getModelProfile("frame 20")?.id).toBe("frame-video-minimax-h3-int8-6step-selflift");
     });
 
     it("configures supportedTools on model profiles", () => {
@@ -233,18 +191,14 @@ describe("Workflow Model Profiles (MiniMax H3 10 Video Models)", () => {
 
     it("lists models by capability", () => {
         const videoModels = listModelsByCapability("video");
-        expect(videoModels.length).toBe(10);
+        expect(videoModels.length).toBe(6);
         expect(videoModels.map((m) => m.id)).toEqual([
             "omni-video-minimax-h3-fp8-4step-pdmd",
-            "omni-video-minimax-h3-fp8",
             "frame-video-minimax-h3-fp8-4step-pdmd",
-            "frame-video-minimax-h3-fp8",
-            "omni-video-minimax-h3-int8-4step-pdmd",
-            "frame-video-minimax-h3-int8-4step-pdmd",
-            "omni-video-minimax-h3-int8-6step-pika",
-            "frame-video-minimax-h3-int8-6step-pika",
             "omni-video-minimax-h3-int8-6step-selflift",
             "frame-video-minimax-h3-int8-6step-selflift",
+            "omni-video-minimax-h3-int8-6step-pika",
+            "frame-video-minimax-h3-int8-6step-pika",
         ]);
 
         const imageModels = listModelsByCapability("image");

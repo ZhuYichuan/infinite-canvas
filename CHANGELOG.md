@@ -2,6 +2,8 @@
 
 ## Unreleased
 
++ [优化] 精炼视频模型架构并废弃冗余工作流：系统全面移除 int8_4step_pdmd 与 fp8_20step（全能视频与首尾帧各 2 款，共 4 款模型），视频生成精准收敛为「极速 4步 / 推荐超分 6步 / 质感 6步」3 档规格，同步物理清理相关工作流 json 资产，并为历史旧模型 ID 配置平滑回退映射。
+
 + [调整] 重构 ComfyUI 工具类工作流资产体系：将视频深度估计（DepthVideo）、视频人脸追踪精修（H3FaceRefine）与图像风格/多图参考（MaskEdit）统一归口至 tools 目录，同步将前端内置 assets 调整为 tools 子目录分类管理，全面更新文档全景图、README 矩阵与代码导入路径。
 
 + [修复] 修复画布图片节点在携带参考图时生成画幅比例（如 9:16、16:9）失效被参考图绑架的问题：在提交任务前使用 resolveImageGenerationSize 将画布 targetSize 字符串解析为明确的宽高像素数值，修复因访问字符串 .width/.height 返回 undefined 导致调度器将 ComfySwitchNode 误判回退至参考图潜空间（switch=false）的缺陷。

@@ -183,31 +183,25 @@ export const COMFYUI_CLOUD_DEFAULT_MODELS: ChannelModel[] = COMFYUI_BUILTIN_DEFA
 export const COMFYUI_DEFAULT_MODELS: ChannelModel[] = COMFYUI_BUILTIN_DEFAULT_MODELS;
 
 /**
- * 默认主机支持的视频模型 ID 清单（开箱即用支持 4 款 MiniMax H3 FP8 + 4 款 INT8 量化模型）
+ * 默认主机支持的视频模型 ID 清单（开箱即用支持 2 款 MiniMax H3 FP8 极速 + 4 款 INT8 量化模型）
  */
 export const DEFAULT_SUPPORTED_VIDEO_MODEL_IDS: string[] = [
     "omni-video-minimax-h3-fp8-4step-pdmd",
-    "omni-video-minimax-h3-fp8",
     "frame-video-minimax-h3-fp8-4step-pdmd",
-    "frame-video-minimax-h3-fp8",
-    "omni-video-minimax-h3-int8-4step-pdmd",
-    "frame-video-minimax-h3-int8-4step-pdmd",
-    "omni-video-minimax-h3-int8-6step-pika",
-    "frame-video-minimax-h3-int8-6step-pika",
     "omni-video-minimax-h3-int8-6step-selflift",
     "frame-video-minimax-h3-int8-6step-selflift",
+    "omni-video-minimax-h3-int8-6step-pika",
+    "frame-video-minimax-h3-int8-6step-pika",
 ];
 
 /**
- * 历史默认视频模型集合（INT8 量化模型未纳入默认清单前的版本）。
+ * 历史默认视频模型集合。
  * 用于识别「该主机的支持模型清单来自旧版默认值」，从而自动补齐后续新增的内置模型，
  * 避免旧配置永久看不到新模型（该字段无任何 UI 编辑入口）。
  */
 export const LEGACY_DEFAULT_SUPPORTED_VIDEO_MODEL_IDS: string[] = [
     "omni-video-minimax-h3-fp8-4step-pdmd",
-    "omni-video-minimax-h3-fp8",
     "frame-video-minimax-h3-fp8-4step-pdmd",
-    "frame-video-minimax-h3-fp8",
 ];
 
 /**
@@ -253,10 +247,10 @@ export function isModelSupportedByHost(channel: ModelChannel | undefined, modelI
     if (!channel.supportedModelIds || channel.supportedModelIds.length === 0) {
         return true;
     }
-    // 兼容历史模型别名映射
-    const normalizedId = modelId === "video_minimax_h3_omni"
+    // 兼容历史模型别名映射与已废弃模型回退
+    const normalizedId = modelId === "video_minimax_h3_omni" || modelId === "omni-video-minimax-h3-fp8" || modelId === "omni-video-minimax-h3-int8-4step-pdmd"
         ? "omni-video-minimax-h3-fp8-4step-pdmd"
-        : modelId === "video_minimax_h3_frame"
+        : modelId === "video_minimax_h3_frame" || modelId === "frame-video-minimax-h3-fp8" || modelId === "frame-video-minimax-h3-int8-4step-pdmd"
         ? "frame-video-minimax-h3-fp8-4step-pdmd"
         : modelId;
     if (channel.supportedModelIds.includes(normalizedId) || channel.supportedModelIds.includes(modelId)) {

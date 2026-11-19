@@ -53,14 +53,12 @@ description: MiniMax H3 视频工作流 14 档分辨率 DSL、动态中间分辨
 
 ## 4. 视频工作流资产架构收敛
 
-彻底移出并废弃 4 款历史 BF16 视频工作流，系统全面收敛为 8 款原生官方模型：
+系统全面收敛为 6 款原生精选模型（极速 4步、推荐超分 6步 SelfLift、质感 6步 Pika）：
 - **全能参考视频 (Omni Video)**：
-  - `omni-video-minimax-h3-fp8-4step-pdmd` (极速出片，默认主推)
-  - `omni-video-minimax-h3-fp8` (20 步标准出片)
-  - `omni-video-minimax-h3-int8-4step-pdmd` (INT8 旋转量化极速出片)
+  - `omni-video-minimax-h3-fp8-4step-pdmd` (极速出片)
+  - `omni-video-minimax-h3-int8-6step-selflift` (系统默认推荐，渐进超分版)
   - `omni-video-minimax-h3-int8-6step-pika` (INT8 Pika Flex 6 步质感版)
 - **首尾帧插值视频 (Frame Video)**：
   - `frame-video-minimax-h3-fp8-4step-pdmd` (首尾插值极速版)
-  - `frame-video-minimax-h3-fp8` (首尾插值 20 步标准版)
-  - `frame-video-minimax-h3-int8-4step-pdmd` (首尾插值 INT8 极速版)
+  - `frame-video-minimax-h3-int8-6step-selflift` (系统默认推荐，首尾插值超分版)
   - `frame-video-minimax-h3-int8-6step-pika` (首尾插值 INT8 6 步质感版)
