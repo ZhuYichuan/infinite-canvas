@@ -15,6 +15,12 @@ const FRAME_SLOT_MAPPING = {
     output: "output_video",
 };
 
+export const FRAME_MENTION_FORMAT = {
+    image: "<Picture {index}>",
+    video: "<Video {index}>",
+    audio: "<Audio {index}>",
+};
+
 /**
  * MiniMax H3 首尾帧插值视频 (FP8 4步 PDMD 极速版)
  * 默认首尾插值模型，4 步瞬间成片，推荐 8GB/16GB 显存，单次分镜 3~5 秒
@@ -55,6 +61,7 @@ export const videoMinimaxH3FrameFp8PdmdProfile: WorkflowModelProfile = {
         },
     },
     slotMapping: FRAME_SLOT_MAPPING,
+    mentionFormat: FRAME_MENTION_FORMAT,
     description: "MiniMax H3 首尾帧插值视频极速版 (FP8 4步 PDMD)，支持 0~2 张参考图（首尾插值或纯提示词生成），4 步瞬间成片。",
     supportedTools: {
         faceRefine: true,
@@ -104,6 +111,7 @@ export const videoMinimaxH3FrameInt8PikaProfile: WorkflowModelProfile = {
         },
     },
     slotMapping: FRAME_SLOT_MAPPING,
+    mentionFormat: FRAME_MENTION_FORMAT,
     description: "MiniMax H3 首尾帧插值视频 (INT8 旋转量化底模 + Pika Flex 6步蒸馏 LoRA)，支持 0~2 张参考图，换更充分的细节与平滑过渡。",
     supportedTools: {
         faceRefine: true,
@@ -152,6 +160,7 @@ export const videoMinimaxH3FrameInt8SelfLiftProfile: WorkflowModelProfile = {
         },
     },
     slotMapping: FRAME_SLOT_MAPPING,
+    mentionFormat: FRAME_MENTION_FORMAT,
     description: "MiniMax H3 首尾帧插值视频 (INT8 Singularity 底模 + SelfLift 渐进超分采样 + 双 LoRA + EasyCache)，支持 0~2 张参考图，兼顾速度与画质。",
     supportedTools: {
         faceRefine: true,

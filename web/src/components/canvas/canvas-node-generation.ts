@@ -7,6 +7,8 @@ import { getGenerationResourceNodes, getGroupResourceNodes } from "@/lib/canvas/
 import { getNodeDefinition } from "@/lib/canvas/node-registry";
 import { compileMotionTokens } from "@/lib/canvas/canvas-motion-presets";
 import { resolveAudioExtension, resolveAudioMimeType } from "@/lib/audio-generation";
+import type { WorkflowModelProfile, ModelMentionFormat } from "@/services/api/models/types";
+import { getModelProfile } from "@/services/api/models";
 
 export type NodeGenerationContext = {
     prompt: string;
@@ -39,11 +41,33 @@ type NodeGenerationGroupInput = {
 
 export type NodeGenerationInput = NodeGenerationResourceInput | NodeGenerationGroupInput;
 
-export function buildNodeGenerationContext(nodeId: string, nodes: CanvasNodeData[], connections: CanvasConnection[], prompt: string): NodeGenerationContext {
+export function buildNodeGenerationContext(
+    nodeId: string,
+    nodes: CanvasNodeData[],
+    connections: CanvasConnection[],
+    prompt: string,
+    options?: { profile?: WorkflowModelProfile; modelId?: string } | WorkflowModelProfile,
+): NodeGenerationContext {
     const inputs = buildNodeGenerationInputs(nodeId, nodes, connections);
     const sourceNode = nodes.find((node) => node.id === nodeId);
+    const explicitProfile = options && ("protocol" in options ? options : options.profile);
+    let resolvedProfile = explicitProfile;
+    if (!resolvedProfile && sourceNode) {
+        const modelName =
+            (options && "modelId" in options ? options.modelId : undefined) ||
+            sourceNode.metadata?.model ||
+            sourceNode.metadata?.config?.imageModel ||
+            sourceNode.metadata?.config?.videoModel ||
+            sourceNode.metadata?.config?.audioModel ||
+            sourceNode.metadata?.config?.textModel;
+        if (modelName) {
+            resolvedProfile = getModelProfile(modelName);
+        }
+    }
+    const mentionFormat = resolvedProfile?.mentionFormat;
+
     if (sourceNode?.type === CanvasNodeType.Config && Boolean(sourceNode.metadata?.composerContent?.trim())) {
-        return buildComposerGenerationContext(inputs, nodes, prompt);
+        return buildComposerGenerationContext(inputs, nodes, prompt, mentionFormat);
     }
 
     const resourceInputs = flattenGenerationInputs(inputs);
@@ -83,7 +107,7 @@ export function buildNodeGenerationContext(nodeId: string, nodes: CanvasNodeData
             } else {
                 let label = mediaLabelByNodeId.get(resource.nodeId);
                 if (!label) {
-                    label = resolveMediaLabel(resource, resourceInputs);
+                    label = resolveMediaLabel(resource, resourceInputs, mentionFormat);
                     mediaLabelByNodeId.set(resource.nodeId, label);
                 }
                 replacements.push(label);
@@ -122,7 +146,12 @@ export function buildNodeGenerationContext(nodeId: string, nodes: CanvasNodeData
     };
 }
 
-function buildComposerGenerationContext(inputs: NodeGenerationInput[], nodes: CanvasNodeData[], prompt: string): NodeGenerationContext {
+function buildComposerGenerationContext(
+    inputs: NodeGenerationInput[],
+    nodes: CanvasNodeData[],
+    prompt: string,
+    mentionFormat?: ModelMentionFormat,
+): NodeGenerationContext {
     const inputByNodeId = new Map(inputs.map((input) => [input.nodeId, input]));
     const nodeTitleById = new Map(nodes.map((node) => [node.id, node.title]));
     const selectedInputs: NodeGenerationResourceInput[] = [];
@@ -152,7 +181,7 @@ function buildComposerGenerationContext(inputs: NodeGenerationInput[], nodes: Ca
             }
             let label = labelByNodeId.get(resource.nodeId);
             if (!label) {
-                label = generationLabel(resource.type, counts[resource.type]++);
+                label = generationLabel(resource.type, counts[resource.type]++, mentionFormat);
                 labelByNodeId.set(resource.nodeId, label);
                 selectedInputs.push(resource);
             }
@@ -226,10 +255,14 @@ function flattenGenerationInputs(inputs: NodeGenerationInput[]) {
     return [...new Map(resources.map((input) => [input.nodeId, input])).values()];
 }
 
-function resolveMediaLabel(resource: NodeGenerationResourceInput, resourceInputs: NodeGenerationResourceInput[]): string {
+function resolveMediaLabel(
+    resource: NodeGenerationResourceInput,
+    resourceInputs: NodeGenerationResourceInput[],
+    mentionFormat?: ModelMentionFormat,
+): string {
     if (resource.type === "text") return "";
     const index = resourceInputs.filter((input) => input.type === resource.type).findIndex((input) => input.nodeId === resource.nodeId);
-    return generationLabel(resource.type, index);
+    return generationLabel(resource.type, index, mentionFormat);
 }
 
 function readNodeGenerationResource(node: CanvasNodeData): NodeGenerationResourceInput[] {
@@ -271,11 +304,25 @@ function readNodeTextInput(node: CanvasNodeData) {
     return node.metadata?.prompt || "";
 }
 
-function generationLabel(type: NodeGenerationResourceInput["type"], index: number) {
-    if (type === "image") return `<Picture ${index + 1}>`;
-    if (type === "video") return `<Video ${index + 1}>`;
-    if (type === "audio") return `<Audio ${index + 1}>`;
-    return i18n.t("canvas.composer.resources.text", { index: index + 1 });
+function generationLabel(
+    type: NodeGenerationResourceInput["type"],
+    index: number,
+    format?: ModelMentionFormat,
+) {
+    const n = index + 1;
+    if (type === "image") {
+        if (format?.image) return format.image.replace(/\{index\}/g, String(n));
+        return `<Picture ${n}>`;
+    }
+    if (type === "video") {
+        if (format?.video) return format.video.replace(/\{index\}/g, String(n));
+        return `<Video ${n}>`;
+    }
+    if (type === "audio") {
+        if (format?.audio) return format.audio.replace(/\{index\}/g, String(n));
+        return `<Audio ${n}>`;
+    }
+    return i18n.t("canvas.composer.resources.text", { index: n });
 }
 
 function readReferenceImage(node: CanvasNodeData): ReferenceImage | null {

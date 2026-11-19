@@ -27,6 +27,11 @@ import {
     IMAGE_STANDARD_ASPECT_RATIOS,
 } from "./image-models";
 import {
+    videoH3FaceRefineProfile,
+    videoDepthReshotProfile,
+    BUILTIN_VIDEO_TOOL_WORKFLOW_MODELS,
+} from "./tool-models";
+import {
     textQwen35Profile,
     textQwen35ChatProfile,
     textQwen35VlmProfile,
@@ -70,10 +75,11 @@ export const BUILTIN_IMAGE_WORKFLOW_MODELS: WorkflowModelProfile[] = IMAGE_WORKF
 export const BUILTIN_IMAGE_TOOL_WORKFLOW_MODELS: WorkflowModelProfile[] = IMAGE_TOOL_WORKFLOW_MODELS;
 
 /**
- * 系统内置工具工作流模型注册表
+ * 系统内置工具工作流模型注册表 (图像工具 + 视频工具)
  */
 export const BUILTIN_TOOL_WORKFLOW_MODELS: WorkflowModelProfile[] = [
     ...BUILTIN_IMAGE_TOOL_WORKFLOW_MODELS,
+    ...BUILTIN_VIDEO_TOOL_WORKFLOW_MODELS,
 ];
 
 /**
@@ -205,9 +211,34 @@ export function getModelProfile(modelIdOrCategory?: string): WorkflowModelProfil
         return audioMinimaxMusic3Profile;
     }
 
-    // 7. 模糊匹配已知模型的名称
-    return BUILTIN_WORKFLOW_MODELS.find(
-        (m) => m.name.toLowerCase() === lower || m.name.toLowerCase().includes(lower)
+    // 7. 工具模型别名匹配
+    if (
+        lower === "video-h3-face-refine" ||
+        lower === "facerefine" ||
+        lower === "face_refine" ||
+        lower === "tool-face-refine-h3" ||
+        lower === "h3-face-refine"
+    ) {
+        return videoH3FaceRefineProfile;
+    }
+    if (
+        lower === "video-depth-reshot" ||
+        lower === "depthvideo" ||
+        lower === "depth_video" ||
+        lower === "tool-depth-video-reshot" ||
+        lower === "depth-reshot"
+    ) {
+        return videoDepthReshotProfile;
+    }
+
+    // 8. 模糊匹配已知主模型或工具模型的名称
+    return (
+        BUILTIN_WORKFLOW_MODELS.find(
+            (m) => m.name.toLowerCase() === lower || m.name.toLowerCase().includes(lower)
+        ) ||
+        BUILTIN_TOOL_WORKFLOW_MODELS.find(
+            (m) => m.name.toLowerCase() === lower || m.name.toLowerCase().includes(lower)
+        )
     );
 }
 
@@ -655,3 +686,5 @@ export function dispatchComfyuiModelWorkflow(
 
     return cloned;
 }
+
+export * from "./tool-models";

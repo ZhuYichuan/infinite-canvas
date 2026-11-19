@@ -1682,11 +1682,11 @@
         "Node name for S&R": "UnetLoaderGGUF"
       },
       "widgets_values": [
-        "minimax_h3_ref2va_pruned_fp8_scaled.safetensors",
+        "minimax_h3_ref2va_int8_convrot.safetensors",
         "default"
       ],
       "widgets_values_named": {
-        "unet_name": "minimax_h3_ref2va_pruned_fp8_scaled.safetensors",
+        "unet_name": "minimax_h3_ref2va_int8_convrot.safetensors",
         "weight_dtype": "default"
       },
       "color": "#232",

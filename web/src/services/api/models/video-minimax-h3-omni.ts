@@ -61,6 +61,12 @@ const OMNI_SLOT_MAPPING = {
     output: "output_video",
 };
 
+export const OMNI_MENTION_FORMAT = {
+    image: "<Picture {index}>",
+    video: "<Video {index}>",
+    audio: "<Audio {index}>",
+};
+
 /**
  * MiniMax H3 全能参考视频 (FP8 4步 PDMD 极速版)
  * 默认主推模型，集成 EasyCache 特征缓存，推荐 8GB/16GB 显存，单次分镜 3~5 秒
@@ -100,6 +106,7 @@ export const videoMinimaxH3OmniFp8PdmdProfile: WorkflowModelProfile = {
         },
     },
     slotMapping: OMNI_SLOT_MAPPING,
+    mentionFormat: OMNI_MENTION_FORMAT,
     description: "MiniMax H3 全能参考视频极速版 (FP8 4步 PDMD, 集成 EasyCache)，最多支持 9 图 + 3 视频 + 3 音频，极速成片。",
     supportedTools: {
         faceRefine: true,
@@ -148,6 +155,7 @@ export const videoMinimaxH3OmniInt8PikaProfile: WorkflowModelProfile = {
         },
     },
     slotMapping: OMNI_SLOT_MAPPING,
+    mentionFormat: OMNI_MENTION_FORMAT,
     description: "MiniMax H3 全能参考视频 (INT8 旋转量化底模 + Pika Flex 6步蒸馏 LoRA + EasyCache)，相对 4 步 PDMD 换取更充分的细节与光影演变。",
     supportedTools: {
         faceRefine: true,
@@ -195,6 +203,7 @@ export const videoMinimaxH3OmniInt8SelfLiftProfile: WorkflowModelProfile = {
         },
     },
     slotMapping: OMNI_SLOT_MAPPING,
+    mentionFormat: OMNI_MENTION_FORMAT,
     description: "MiniMax H3 全能参考视频 (INT8 Singularity 底模 + SelfLift 渐进超分采样 + 双 LoRA + EasyCache)，低显存开销与高清晰度兼顾。",
     supportedTools: {
         faceRefine: true,

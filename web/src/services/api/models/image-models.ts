@@ -151,6 +151,9 @@ export const imageQwen21Profile: WorkflowModelProfile = {
         images: "ref_image_01..10",
         output: "out_image",
     },
+    mentionFormat: {
+        image: "<image{index}>",
+    },
     description: "Qwen-Image 2.1 全能生图，原生支持文生图及最多 10 张多参考图构图与风格融合。",
     supportedTools: {
         maskEdit: true,
@@ -213,6 +216,7 @@ export const imageFlux2DevProfile: WorkflowModelProfile = {
     capability: "image",
     protocol: "comfyui",
     category: "i2i",
+    tool: true,
     steps: 20,
     capabilityConfig: {
         version: 1,
@@ -240,6 +244,9 @@ export const imageFlux2DevProfile: WorkflowModelProfile = {
         images: "ref_image_01..02",
         output: "output_image",
     },
+    mentionFormat: {
+        image: "<image{index}>",
+    },
     description: "Flux2.Dev 深度图生图与双图融合，支持 1~2 张参考图的角色/风格融合与图像重绘。",
     supportedTools: {
         maskEdit: true,
@@ -259,6 +266,7 @@ export const imageQwenInpaintProfile: WorkflowModelProfile = {
     capability: "image",
     protocol: "comfyui",
     category: "inpaint",
+    tool: true,
     steps: 20,
     capabilityConfig: {
         version: 1,
@@ -279,6 +287,9 @@ export const imageQwenInpaintProfile: WorkflowModelProfile = {
         images: "ref_image_01, ref_mask",
         mask: "ref_mask",
         output: "output_image",
+    },
+    mentionFormat: {
+        image: "<image{index}>",
     },
     description: "Qwen-Image 局部编辑重绘，严格需要两张参考图（一张原图 + 一张蒙版），底图尺寸自适应，界面无需尺寸调节。",
     supportedTools: {

@@ -134,4 +134,29 @@ describe("buildNodeGenerationContext", () => {
         expect(ctx.generationReferences.filter((ref) => ref.kind === "text")).toHaveLength(1);
         expect(ctx.referenceImages).toHaveLength(0);
     });
+
+    it("resolves prompt mention tags dynamically according to model DSL mentionFormat", () => {
+        const img1 = makeNode("img1", CanvasNodeType.Image, { content: DATA_IMG, mimeType: "image/png" });
+        const img2 = makeNode("img2", CanvasNodeType.Image, { content: DATA_IMG, mimeType: "image/png" });
+        const source = makeNode("out", CanvasNodeType.Image);
+        const nodes = [img1, img2, source];
+        const connections = [input("img1", "out"), input("img2", "out")];
+        const prompt = "融合 @[node:img1] 与 @[node:img2]";
+
+        // 1. Qwen Image 2.1 DSL: <image1> ... <imageN>
+        const qwenCtx = buildNodeGenerationContext("out", nodes, connections, prompt, { modelId: "image-qwen-2.1" });
+        expect(qwenCtx.prompt).toBe("融合 <image1> 与 <image2>");
+
+        // 2. Flux2.Dev DSL: <image1> ... <imageN>
+        const fluxCtx = buildNodeGenerationContext("out", nodes, connections, prompt, { modelId: "image-flux2-dev" });
+        expect(fluxCtx.prompt).toBe("融合 <image1> 与 <image2>");
+
+        // 3. MiniMax H3 Omni DSL: <Picture 1> ... <Picture N>
+        const h3Ctx = buildNodeGenerationContext("out", nodes, connections, prompt, { modelId: "omni-video-minimax-h3-fp8-4step-pdmd" });
+        expect(h3Ctx.prompt).toBe("融合 <Picture 1> 与 <Picture 2>");
+
+        // 4. Undefined / Fallback: <Picture 1> ... <Picture N>
+        const defaultCtx = buildNodeGenerationContext("out", nodes, connections, prompt);
+        expect(defaultCtx.prompt).toBe("融合 <Picture 1> 与 <Picture 2>");
+    });
 });

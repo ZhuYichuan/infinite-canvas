@@ -3581,7 +3581,8 @@ function InfiniteCanvasPage() {
                 setNodes((prev) => prev.map((node) => (node.id === nodeId ? { ...node, metadata: { ...node.metadata, prompt: scene, composerContent: undefined, status: NODE_STATUS_LOADING, errorDetails: undefined, seed: nextSeed } } : node)));
                 try {
                     const fullPrompt = (builtinPanel.promptPrefix || "") + scene;
-                    const context = await hydrateNodeGenerationContext(buildNodeGenerationContext(nodeId, nodesRef.current, connectionsRef.current, fullPrompt));
+                    const targetProfile = getModelProfile(generationConfig.model);
+                    const context = await hydrateNodeGenerationContext(buildNodeGenerationContext(nodeId, nodesRef.current, connectionsRef.current, fullPrompt, targetProfile));
                     const refs = context.referenceImages;
                     const onProgress = (status: string, detail?: NodeGenerationProgressDetail) => {
                         setNodes((prev) => updateNodeGenerationProgress(prev, nodeId, status, detail));
@@ -3651,7 +3652,8 @@ function InfiniteCanvasPage() {
                     if (!saved) throw new Error(t("canvas.projectPage.generationSnapshotMissing"));
                     generationContext = saved;
                 } else {
-                    generationContext = await hydrateNodeGenerationContext(buildNodeGenerationContext(nodeId, nodesRef.current, connectionsRef.current, prompt));
+                    const targetProfile = getModelProfile(generationConfig.model);
+                    generationContext = await hydrateNodeGenerationContext(buildNodeGenerationContext(nodeId, nodesRef.current, connectionsRef.current, prompt, targetProfile));
                     // Metadata-only references have no canvas connection to replay. New connected images replace them.
                     const savedImages = videoTool && !generationContext.referenceImages.length
                         ? sourceNode?.metadata?.generationReferences?.filter((reference) => reference.kind === "image" && !nodesRef.current.some((node) => node.id === reference.nodeId))

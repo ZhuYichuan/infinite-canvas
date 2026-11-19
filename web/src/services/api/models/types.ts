@@ -72,17 +72,25 @@ export interface ModelSupportedTools {
     [key: string]: boolean | undefined;
 }
 
+export interface ModelMentionFormat {
+    image?: string;
+    video?: string;
+    audio?: string;
+}
+
 export interface BaseModelProfile {
     id: string;
     name: string;
     shortName?: string;
     capability: ModelCapabilityType;
     category: ModelCategoryType;
+    tool?: boolean;
     steps?: number;
     capabilityConfig: WorkflowCapabilityConfig;
     description?: string;
     supportedTools?: ModelSupportedTools;
     durationOffset?: number;
+    mentionFormat?: ModelMentionFormat;
 }
 
 export interface ComfyuiModelProfile extends BaseModelProfile {

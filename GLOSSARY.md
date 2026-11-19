@@ -84,6 +84,14 @@ _Avoid_: WebSocket connection, progress stream, live feed
 The declarative capability profile defining a generation model's parameters, resource references, slot mappings, and hardware constraints, driving node inspectors and execution dispatchers.
 _Avoid_: ModelConfig, WorkflowConfig, ModelDefinition
 
+**ModelMentionFormat**:
+The declarative prompt mention template specification inside a WorkflowModelProfile (e.g. `<image{index}>` vs `<Picture {index}>`) that governs how `@` resource references compile into model-specific prompt tokens at generation time.
+_Avoid_: MentionRegex, PromptTemplate, TagFormatter
+
+**Tool Workflow**:
+A specialized, derivative workflow model (`tool: true`) invoked by specific contextual actions (such as inpaint, faceRefine, depthVideo, or maskEdit) rather than serving as a general-purpose standalone generation model.
+_Avoid_: SubWorkflow, PluginFlow, HelperModel
+
 **AudioModelPicker**:
 The cascading model selector in the Audio Node Inspector Overlay that binds a compute host to a declarative audio model profile (e.g. MiniMax Music 03).
 _Avoid_: AudioWorkflowPicker, ChannelWorkflowPicker

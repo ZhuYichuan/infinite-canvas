@@ -7,6 +7,13 @@ description: Implemented changes that still need manual verification
 
 The current release needs manual verification in these areas:
 
+- 模型 DSL 声明式 `@` 提示词转换模板（`mentionFormat`）与衍生工具工作流（`tool: true`）验证：
+  - Qwen-Image-2.1 提示词标签转换：在画布中创建 Qwen 2.1 图片节点，连入 1~2 张参考图片，提示词输入 `融合 @图1 与 @图2`，点击生成并检查发往 ComfyUI 的提示词载荷，验证提示词中的标记已精准转换为 `融合 <image1> 与 <image2>`；
+  - Flux.2 Dev 垫图融合提示词转换：在局部编辑/遮罩弹窗中选择 Flux.2 Dev 图生图，连入参考图并使用 `@` 提及，验证提交给 ComfyUI 的提示词同样转换为 `<image1>` 格式；
+  - MiniMax H3 视频与深度视频工具标签保留：在视频节点（全能视频 / 首尾帧）或深度提取工具中，连入图片或视频并通过 `@` 提及，验证提示词提交结果严格保留为 `<Picture 1>`、`<Video 1>`、`<Audio 1>`；
+  - 兜底回退机制：针对未显式配置 `mentionFormat` 的自定义或第三方工作流模型，验证系统安全平滑回退至 `<Picture {index}>`，杜绝任何生成阻断；
+  - 工具工作流规范：检查 `image-flux2-dev`、`image-qwen-inpaint`、`video-h3-face-refine`、`video-depth-reshot` 对应 DSL Profile，验证均带有 `tool: true` 标记且可在 `BUILTIN_TOOL_WORKFLOW_MODELS` 注册表中准确反解。
+
 - 画布 Tools 工具收敛与主生成节点解耦验证：
   - 图片模型选择器收敛：在画布新建图片节点，点击模型选择器，验证候选模型仅包含 2 款纯文生图模型（Qwen-Image-2.1 与 Z-Image-Turbo 极速版），不再出现 `Flux.2 Dev 图生图` 与 `Qwen-Image 局部编辑`；
   - 配置节点（ConfigNode）选项纯净化：在配置节点的生成设置中，验证视频选项仅包含全能视频与首尾帧视频（已剥离人脸修复），图片选项保持为标准生图（已剥离自动切换图生图）；

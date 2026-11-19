@@ -224,6 +224,7 @@ describe("Workflow Model Profiles (Image Workflow Models)", () => {
         expect(profile?.capabilityConfig.size?.parameter).toBe("aspect_ratio");
         expect(profile?.capabilityConfig.size?.values).toContain("1:1");
         expect(profile?.capabilityConfig.size?.values).toContain("9:16");
+        expect(profile?.mentionFormat?.image).toBe("<image{index}>");
     });
 
     it("registers image-z-turbo as pure text-to-image (max 0 images)", () => {
@@ -232,19 +233,38 @@ describe("Workflow Model Profiles (Image Workflow Models)", () => {
         expect(profile?.capabilityConfig.references.maxImages).toBe(0);
     });
 
-    it("registers image-flux2-dev with max 2 images", () => {
+    it("registers image-flux2-dev with max 2 images and tool flag", () => {
         const profile = getModelProfile("image-flux2-dev");
         expect(profile).toBeDefined();
+        expect(profile?.tool).toBe(true);
         expect(profile?.capabilityConfig.references.maxImages).toBe(2);
+        expect(profile?.mentionFormat?.image).toBe("<image{index}>");
     });
 
-    it("registers image-qwen-inpaint with exactly 2 images (base + mask) and undefined size", () => {
+    it("registers image-qwen-inpaint with exactly 2 images (base + mask), undefined size and tool flag", () => {
         const profile = getModelProfile("image-qwen-inpaint");
         expect(profile).toBeDefined();
+        expect(profile?.tool).toBe(true);
         expect(profile?.capabilityConfig.references.minImages).toBe(2);
         expect(profile?.capabilityConfig.references.maxImages).toBe(2);
         expect(profile?.capabilityConfig.references.maskSupported).toBe(true);
         expect(profile?.capabilityConfig.size).toBeUndefined();
+        expect(profile?.mentionFormat?.image).toBe("<image{index}>");
+    });
+
+    it("registers tool workflow profiles for faceRefine and depthVideo", () => {
+        const faceRefine = getModelProfile("video-h3-face-refine");
+        expect(faceRefine).toBeDefined();
+        expect(faceRefine?.tool).toBe(true);
+        expect(faceRefine?.category).toBe("faceRefine");
+        expect(faceRefine?.mentionFormat?.image).toBe("<Picture {index}>");
+        expect(faceRefine?.mentionFormat?.video).toBe("<Video {index}>");
+
+        const depthVideo = getModelProfile("video-depth-reshot");
+        expect(depthVideo).toBeDefined();
+        expect(depthVideo?.tool).toBe(true);
+        expect(depthVideo?.category).toBe("depthVideo");
+        expect(depthVideo?.mentionFormat?.video).toBe("<Video {index}>");
     });
 
     it("resolves image profiles by legacy aliases", () => {
