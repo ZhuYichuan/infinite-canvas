@@ -22,6 +22,7 @@ import {
     isNetworkGenerationError,
     isTimeoutGenerationError,
     resetInterruptedGeneration,
+    resolveImageGenerationSize,
     restoreGenerationContext,
     shouldMarkGenerationSourceStatus,
     updateNodeGenerationProgress,
@@ -666,6 +667,40 @@ describe("calculateBranchNodePosition", () => {
 
     it("returns (0, 0) safely when sourceNode is missing", () => {
         expect(calculateBranchNodePosition(null, { width: 420, height: 420 })).toEqual({ x: 0, y: 0 });
+    });
+});
+
+describe("resolveImageGenerationSize", () => {
+    it("parses 9:16 aspect ratio into pixel dimensions across quality tiers", () => {
+        expect(resolveImageGenerationSize("9:16")).toEqual({ width: 384, height: 640 });
+        expect(resolveImageGenerationSize("9:16", "2k")).toEqual({ width: 768, height: 1344 });
+        expect(resolveImageGenerationSize("9:16", "4k")).toEqual({ width: 1536, height: 2688 });
+    });
+
+    it("parses other aspect ratios correctly", () => {
+        expect(resolveImageGenerationSize("1:1")).toEqual({ width: 512, height: 512 });
+        expect(resolveImageGenerationSize("16:9")).toEqual({ width: 640, height: 384 });
+        expect(resolveImageGenerationSize("16:9", "2k")).toEqual({ width: 1344, height: 768 });
+    });
+
+    it("parses explicit pixel strings directly", () => {
+        expect(resolveImageGenerationSize("1024x1024")).toEqual({ width: 1024, height: 1024 });
+        expect(resolveImageGenerationSize("768x1344")).toEqual({ width: 768, height: 1344 });
+    });
+
+    it("returns undefined for auto, empty, or undefined so multi-modal reference latents take effect", () => {
+        expect(resolveImageGenerationSize("auto")).toBeUndefined();
+        expect(resolveImageGenerationSize("AUTO")).toBeUndefined();
+        expect(resolveImageGenerationSize("")).toBeUndefined();
+        expect(resolveImageGenerationSize(undefined)).toBeUndefined();
+    });
+
+    it("preserves direct dimension objects", () => {
+        expect(resolveImageGenerationSize({ width: 768, height: 1344 })).toEqual({ width: 768, height: 1344 });
+    });
+
+    it("safely handles malformed strings by returning undefined", () => {
+        expect(resolveImageGenerationSize("invalid-size")).toBeUndefined();
     });
 });
 

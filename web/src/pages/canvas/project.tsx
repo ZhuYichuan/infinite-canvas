@@ -106,6 +106,7 @@ import {
     getVideoToolCategory,
     snapshotVideoToolInputs,
     shouldMarkGenerationSourceStatus,
+    resolveImageGenerationSize,
     updateNodeGenerationProgress,
     type NodeGenerationProgressDetail,
 } from "@/lib/canvas/canvas-generation-helpers";
@@ -3590,6 +3591,7 @@ function InfiniteCanvasPage() {
                         config: generationConfig,
                         prompt: context.prompt,
                         mode: "image",
+                        size: resolveImageGenerationSize(generationConfig.size || sourceNode?.metadata?.size, generationConfig.quality),
                         seed: nextSeed,
                         references: refs.map((ref) => ({
                             id: ref.id,
@@ -3811,7 +3813,7 @@ function InfiniteCanvasPage() {
                                     config: generationConfig,
                                     prompt: effectivePrompt,
                                     mode: "image",
-                                    size: targetSize ? { width: targetSize.width, height: targetSize.height } : undefined,
+                                    size: resolveImageGenerationSize(targetSize, generationConfig.quality),
                                     seed: slotSeed,
                                     references: referenceImages.map((ref) => ({
                                         id: ref.id,
@@ -4651,6 +4653,7 @@ function InfiniteCanvasPage() {
                         config: generationConfig,
                         prompt,
                         mode: "image",
+                        size: resolveImageGenerationSize(generationConfig.size || node.metadata?.size, generationConfig.quality),
                         references: referenceImages.map((ref) => ({
                             id: ref.id,
                             type: "image",

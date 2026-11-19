@@ -1,6 +1,7 @@
 import { defaultConfig, findWorkflow, resolveModelForCapability, type AiConfig } from "@/stores/use-config-store";
 import { getModelProfile, resolveModelIdFromWorkflowId } from "@/services/api/models";
 import { normalizeVideoSizeValue } from "@/components/video-settings-panel";
+import { parseSize } from "@/services/api/comfyui";
 import i18n from "@/i18n";
 import { TaskExecutionError } from "@/services/api/task";
 import { imageToDataUrl, resolveImageUrl, uploadImage } from "@/services/image-storage";
@@ -202,6 +203,31 @@ export function buildGenerationConfig(config: AiConfig, node: CanvasNodeData | u
         audioInstructions: node?.metadata?.audioInstructions || config.audioInstructions || defaultConfig.audioInstructions,
         count: String(node?.metadata?.count || (mode === "image" ? config.canvasImageCount || config.count : config.count) || defaultConfig.count),
     };
+}
+
+/**
+ * 将画布节点或配置中的尺寸字符串（如 "9:16", "16:9", "1024x1024", "auto"）或尺寸对象解析为具体的像素宽高。
+ * 当为 "auto"、空或无法解析时返回 undefined，使多模态调度器在有参考图时自动遵循参考图自身尺寸。
+ */
+export function resolveImageGenerationSize(targetSize?: unknown, quality?: string): { width: number; height: number } | undefined {
+    if (!targetSize) return undefined;
+    if (typeof targetSize === "object" && targetSize !== null && "width" in targetSize && "height" in targetSize) {
+        const obj = targetSize as { width?: unknown; height?: unknown };
+        if (typeof obj.width === "number" && typeof obj.height === "number") {
+            return { width: obj.width, height: obj.height };
+        }
+    }
+    if (typeof targetSize !== "string") return undefined;
+    const trimmed = targetSize.trim();
+    if (!trimmed || trimmed.toLowerCase() === "auto") return undefined;
+    try {
+        if (/^\d+:\d+$/.test(trimmed) && quality && (quality === "2k" || quality === "4k")) {
+            return parseSize(`${trimmed}-${quality}`);
+        }
+        return parseSize(trimmed);
+    } catch {
+        return undefined;
+    }
 }
 
 export function isInterruptedGenerationError(errorDetails?: string) {
