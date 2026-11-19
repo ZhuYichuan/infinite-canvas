@@ -126,6 +126,12 @@ export function ChannelEditorDrawer({ open, channel, onSave, onClose }: { open: 
             comfyuiVideoWorkflow: videoDef ? { name: videoDef.name, json: videoDef.json, createdAt: videoDef.createdAt, isBuiltin: videoDef.isBuiltin } : undefined,
             comfyuiFrameVideoWorkflow: frameDef ? { name: frameDef.name, json: frameDef.json, createdAt: frameDef.createdAt, isBuiltin: frameDef.isBuiltin } : undefined,
             comfyuiAudioWorkflow: audioDef ? { name: audioDef.name, json: audioDef.json, createdAt: audioDef.createdAt, isBuiltin: audioDef.isBuiltin } : undefined,
+            tools: {
+                faceRefine: faceRefineDef ? { name: faceRefineDef.name, json: faceRefineDef.json, createdAt: faceRefineDef.createdAt, isBuiltin: faceRefineDef.isBuiltin } : undefined,
+                depthVideo: depthVideoDef ? { name: depthVideoDef.name, json: depthVideoDef.json, createdAt: depthVideoDef.createdAt, isBuiltin: depthVideoDef.isBuiltin } : undefined,
+                maskEdit: i2iDef ? { name: i2iDef.name, json: i2iDef.json, createdAt: i2iDef.createdAt, isBuiltin: i2iDef.isBuiltin } : undefined,
+                inpaint: inpaintDef ? { name: inpaintDef.name, json: inpaintDef.json, createdAt: inpaintDef.createdAt, isBuiltin: inpaintDef.isBuiltin } : undefined,
+            },
             comfyuiFaceRefineWorkflow: faceRefineDef ? { name: faceRefineDef.name, json: faceRefineDef.json, createdAt: faceRefineDef.createdAt, isBuiltin: faceRefineDef.isBuiltin } : undefined,
             comfyuiDepthVideoWorkflow: depthVideoDef ? { name: depthVideoDef.name, json: depthVideoDef.json, createdAt: depthVideoDef.createdAt, isBuiltin: depthVideoDef.isBuiltin } : undefined,
         });

@@ -202,19 +202,17 @@ describe("Workflow Model Profiles (MiniMax H3 6 Video Models)", () => {
         ]);
 
         const imageModels = listModelsByCapability("image");
-        expect(imageModels.length).toBe(4);
+        expect(imageModels.length).toBe(2);
         expect(imageModels.map((m) => m.id)).toEqual([
             "image-qwen-2.1",
             "image-z-turbo",
-            "image-flux2-dev",
-            "image-qwen-inpaint",
         ]);
     });
 });
 
 describe("Workflow Model Profiles (Image Workflow Models)", () => {
-    it("registers exactly 4 native image models", () => {
-        expect(BUILTIN_IMAGE_WORKFLOW_MODELS.length).toBe(4);
+    it("registers exactly 2 native image models (tool workflows moved to dedicated tool registry)", () => {
+        expect(BUILTIN_IMAGE_WORKFLOW_MODELS.length).toBe(2);
         expect(BUILTIN_IMAGE_WORKFLOW_MODELS.every((m) => m.capability === "image")).toBe(true);
     });
 

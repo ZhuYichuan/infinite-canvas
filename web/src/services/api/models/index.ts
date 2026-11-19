@@ -23,6 +23,7 @@ import {
     imageFlux2DevProfile,
     imageQwenInpaintProfile,
     IMAGE_WORKFLOW_MODELS,
+    IMAGE_TOOL_WORKFLOW_MODELS,
     IMAGE_STANDARD_ASPECT_RATIOS,
 } from "./image-models";
 import {
@@ -59,9 +60,21 @@ export const BUILTIN_VIDEO_WORKFLOW_MODELS: WorkflowModelProfile[] = [
 ];
 
 /**
- * 系统内置图片工作流模型清单（4 款原生工作流模型）
+ * 系统内置图片工作流模型清单（收敛为 2 款纯文生图模型：Qwen 2.1 与 Z-Turbo）
  */
 export const BUILTIN_IMAGE_WORKFLOW_MODELS: WorkflowModelProfile[] = IMAGE_WORKFLOW_MODELS;
+
+/**
+ * 系统内置图片工具工作流模型清单（Flux.2 Dev 图生图/多图参考、Qwen 局部重绘）
+ */
+export const BUILTIN_IMAGE_TOOL_WORKFLOW_MODELS: WorkflowModelProfile[] = IMAGE_TOOL_WORKFLOW_MODELS;
+
+/**
+ * 系统内置工具工作流模型注册表
+ */
+export const BUILTIN_TOOL_WORKFLOW_MODELS: WorkflowModelProfile[] = [
+    ...BUILTIN_IMAGE_TOOL_WORKFLOW_MODELS,
+];
 
 /**
  * 系统内置文本工作流模型清单（2 款标准文本/反推模型）
@@ -74,7 +87,7 @@ export const BUILTIN_TEXT_WORKFLOW_MODELS: WorkflowModelProfile[] = TEXT_WORKFLO
 export const BUILTIN_AUDIO_WORKFLOW_MODELS_LIST: WorkflowModelProfile[] = BUILTIN_AUDIO_WORKFLOW_MODELS;
 
 /**
- * 系统内置工作流模型注册表（视频 + 图片 + 文本 + 音频）
+ * 系统内置主工作流模型注册表（视频 6 款 + 图片 2 款 + 文本 1 款 + 音频 1 款，共 10 款主生成模型）
  */
 export const BUILTIN_WORKFLOW_MODELS: WorkflowModelProfile[] = [
     ...BUILTIN_VIDEO_WORKFLOW_MODELS,
@@ -92,8 +105,8 @@ export function getModelProfile(modelIdOrCategory?: string): WorkflowModelProfil
         ? modelIdOrCategory.slice(modelIdOrCategory.indexOf("::") + 2).trim()
         : modelIdOrCategory.trim();
 
-    // 1. 精确匹配 ID
-    const directMatch = BUILTIN_WORKFLOW_MODELS.find((m) => m.id === clean);
+    // 1. 精确匹配主模型或工具模型 ID
+    const directMatch = BUILTIN_WORKFLOW_MODELS.find((m) => m.id === clean) || BUILTIN_TOOL_WORKFLOW_MODELS.find((m) => m.id === clean);
     if (directMatch) return directMatch;
 
     // 1.1 从工作流 ID 派生模型 ID

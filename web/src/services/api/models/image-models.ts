@@ -288,11 +288,18 @@ export const imageQwenInpaintProfile: WorkflowModelProfile = {
 };
 
 /**
- * 系统内置图片模型清单
+ * 系统内置生图模型清单（收敛为纯文生图模型：Qwen 2.1 与 Z-Turbo）
+ * 局部重绘与多图参考已收敛为专属图片工具工作流
  */
 export const IMAGE_WORKFLOW_MODELS: WorkflowModelProfile[] = [
     imageQwen21Profile,
     imageZTurboProfile,
+];
+
+/**
+ * 系统内置图片工具工作流模型清单（Flux.2 Dev 图生图/多图参考与风格迁移、Qwen 局部重绘）
+ */
+export const IMAGE_TOOL_WORKFLOW_MODELS: WorkflowModelProfile[] = [
     imageFlux2DevProfile,
     imageQwenInpaintProfile,
 ];

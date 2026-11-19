@@ -391,6 +391,9 @@ describe("default built-in ComfyUI channel", () => {
             "MiniMax Music 03",
         ]);
         expect(defaultConfig.channels[0].workflows?.length).toBe(15);
+        expect(defaultConfig.channels[0].tools).toBeDefined();
+        expect(defaultConfig.channels[0].tools?.faceRefine).toBeDefined();
+        expect(defaultConfig.channels[0].tools?.depthVideo).toBeDefined();
         expect(defaultConfig.channels[0].supportedModelIds).toEqual([
             "omni-video-minimax-h3-fp8-4step-pdmd",
             "frame-video-minimax-h3-fp8-4step-pdmd",
@@ -400,8 +403,6 @@ describe("default built-in ComfyUI channel", () => {
             "frame-video-minimax-h3-int8-6step-pika",
             "image-qwen-2.1",
             "image-z-turbo",
-            "image-flux2-dev",
-            "image-qwen-inpaint",
             "text-qwen-35",
             "audio-minimax-music-3",
         ]);
@@ -412,7 +413,8 @@ describe("default built-in ComfyUI channel", () => {
         expect(customChannel.name).toBe("自定义 ComfyUI");
         expect(customChannel.models.length).toBe(8);
         expect(customChannel.workflows?.length).toBe(15);
-        expect(customChannel.supportedModelIds?.length).toBe(12);
+        expect(customChannel.tools).toBeDefined();
+        expect(customChannel.supportedModelIds?.length).toBe(10);
         expect(customChannel.workflows?.every((w) => w.isBuiltin)).toBe(true);
         expect(customChannel.comfyuiT2iWorkflow?.isBuiltin).toBe(true);
         expect(customChannel.comfyuiI2iWorkflow?.isBuiltin).toBe(true);

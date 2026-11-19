@@ -111,9 +111,9 @@ export function CanvasConfigNodePanel({ node, isRunning, inputSummary, onConfigC
                 <ChannelWorkflowPicker
                     category={
                         mode === "image"
-                            ? (inputSummary.imageCount > 0 ? "i2i" : "t2i")
+                            ? "t2i"
                             : mode === "video"
-                            ? ["omniVideo", "frameVideo", "faceRefine"]
+                            ? ["omniVideo", "frameVideo"]
                             : mode === "audio"
                             ? "audio"
                             : "text"

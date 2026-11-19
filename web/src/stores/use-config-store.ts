@@ -29,6 +29,7 @@ import {
     DEFAULT_LOCAL_COMFYUI_VIDEO_WORKFLOW,
     DEFAULT_BUILTIN_COMFYUI_AUDIO_WORKFLOW,
     DEFAULT_BUILTIN_COMFYUI_FACE_REFINE_WORKFLOW,
+    DEFAULT_BUILTIN_COMFYUI_DEPTH_VIDEO_WORKFLOW,
     getDefaultComfyuiWorkflows,
     getDefaultComfyWorkflowItems,
 } from "@/services/api/comfyui-default-workflows";
@@ -87,6 +88,13 @@ export type ChannelModel = {
     supportedTools?: ModelSupportedTools;
 };
 
+export type ChannelTools = {
+    faceRefine?: ComfyuiWorkflow;
+    depthVideo?: ComfyuiWorkflow;
+    maskEdit?: ComfyuiWorkflow;
+    inpaint?: ComfyuiWorkflow;
+};
+
 export type ModelChannel = {
     id: string;
     name: string;
@@ -98,6 +106,7 @@ export type ModelChannel = {
     comfyuiProxyToken?: string;
     supportedModelIds?: string[];
     workflows?: ComfyWorkflowItem[];
+    tools?: ChannelTools;
     comfyuiT2iWorkflow?: ComfyuiWorkflow;
     comfyuiI2iWorkflow?: ComfyuiWorkflow;
     comfyuiInpaintWorkflow?: ComfyuiWorkflow;
@@ -205,13 +214,12 @@ export const LEGACY_DEFAULT_SUPPORTED_VIDEO_MODEL_IDS: string[] = [
 ];
 
 /**
- * 默认主机支持的生图模型 ID 清单（开箱即用支持 4 款标准生图模型）
+ * 默认主机支持的生图模型 ID 清单（开箱即用支持 2 款标准纯文生图模型）
+ * 局部重绘与多图参考已归入图片专属工具
  */
 export const DEFAULT_SUPPORTED_IMAGE_MODEL_IDS: string[] = [
     "image-qwen-2.1",
     "image-z-turbo",
-    "image-flux2-dev",
-    "image-qwen-inpaint",
 ];
 
 /**
@@ -308,7 +316,14 @@ export const defaultConfig: AiConfig = {
             comfyuiVideoWorkflow: DEFAULT_BUILTIN_COMFYUI_VIDEO_WORKFLOW,
             comfyuiFrameVideoWorkflow: DEFAULT_BUILTIN_COMFYUI_FRAME_VIDEO_WORKFLOW,
             comfyuiAudioWorkflow: DEFAULT_BUILTIN_COMFYUI_AUDIO_WORKFLOW,
+            tools: {
+                faceRefine: DEFAULT_BUILTIN_COMFYUI_FACE_REFINE_WORKFLOW,
+                depthVideo: DEFAULT_BUILTIN_COMFYUI_DEPTH_VIDEO_WORKFLOW,
+                maskEdit: DEFAULT_BUILTIN_COMFYUI_I2I_WORKFLOW,
+                inpaint: DEFAULT_BUILTIN_COMFYUI_INPAINT_WORKFLOW,
+            },
             comfyuiFaceRefineWorkflow: DEFAULT_BUILTIN_COMFYUI_FACE_REFINE_WORKFLOW,
+            comfyuiDepthVideoWorkflow: DEFAULT_BUILTIN_COMFYUI_DEPTH_VIDEO_WORKFLOW,
             models: COMFYUI_BUILTIN_DEFAULT_MODELS,
         },
     ],
@@ -834,6 +849,12 @@ export function createModelChannel(channel?: Partial<ModelChannel>, options?: { 
             ? mergeBuiltinSupportedModelIds(channel.supportedModelIds)
             : [...DEFAULT_SUPPORTED_MODEL_IDS],
         workflows: mergeBuiltinWorkflows(channel?.workflows, defaultWorkflowItems),
+        tools: channel?.tools || {
+            faceRefine: channel?.comfyuiFaceRefineWorkflow || workflows.faceRefine,
+            depthVideo: channel?.comfyuiDepthVideoWorkflow || workflows.depthVideo,
+            maskEdit: workflows.i2i,
+            inpaint: workflows.inpaint,
+        },
         comfyuiT2iWorkflow: channel?.comfyuiT2iWorkflow !== undefined ? channel.comfyuiT2iWorkflow : workflows.t2i,
         comfyuiI2iWorkflow: channel?.comfyuiI2iWorkflow !== undefined ? channel.comfyuiI2iWorkflow : workflows.i2i,
         comfyuiInpaintWorkflow: channel?.comfyuiInpaintWorkflow !== undefined ? channel.comfyuiInpaintWorkflow : workflows.inpaint,

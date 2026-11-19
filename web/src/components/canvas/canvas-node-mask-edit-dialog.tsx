@@ -332,7 +332,8 @@ export function CanvasNodeMaskEditDialog({
                     <div className="space-y-2">
                         <div className="text-sm font-medium opacity-75">{t("canvas.editors.inpaintWorkflow", "工作流设置")}</div>
                         <ChannelWorkflowPicker
-                            category="inpaint"
+                            category={["inpaint", "i2i"]}
+                            preferredCategory="inpaint"
                             channelId={channelId}
                             workflowId={workflowId}
                             onChange={(nextChannelId, nextWorkflowId) => {

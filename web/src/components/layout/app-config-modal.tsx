@@ -395,7 +395,7 @@ export function AppConfigPanel({ showDoneButton = false, initialTab = "channels"
                                                             {/* 工具增强工作流 */}
                                                             <div className="space-y-2">
                                                                 <div className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                                                                    工具增强工作流（局部编辑 / 人脸修复）
+                                                                    工具工作流（Tools：局部编辑 / 人脸修复 / 深度视频）
                                                                 </div>
                                                                 <div className="space-y-2">
                                                                     <div>
