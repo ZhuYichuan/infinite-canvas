@@ -155,6 +155,25 @@ describe("ComfyUI model resolution", () => {
         expect(res2.id).toBe("channel-2");
         expect(res2.comfyuiProxyUrl).toBe("http://192.168.1.200:8188");
     });
+
+    it("resolves explicit channel model prefix even when config.channelId points to a different channel", () => {
+        const chan1 = createModelChannel({ id: "chan-1", comfyuiProxyUrl: "http://127.0.0.1:8188", models: [{ name: "model-a", capability: "image" }] });
+        const chan2 = createModelChannel({ id: "chan-2", comfyuiProxyUrl: "http://192.168.31.188:8188/", models: [{ name: "model-a", capability: "image" }] });
+        const cfg: AiConfig = { ...defaultConfig, channelId: "chan-1", channels: [chan1, chan2] };
+
+        const resolved = resolveModelChannel(cfg, "chan-2::model-a");
+        expect(resolved.id).toBe("chan-2");
+        expect(resolved.baseUrl).toBe("http://192.168.31.188:8188");
+    });
+
+    it("synchronizes baseUrl and comfyuiProxyUrl and strips trailing slash in createModelChannel", () => {
+        const chan = createModelChannel({
+            baseUrl: "http://127.0.0.1:8188",
+            comfyuiProxyUrl: "http://192.168.31.188:8188/",
+        });
+        expect(chan.baseUrl).toBe("http://192.168.31.188:8188");
+        expect(chan.comfyuiProxyUrl).toBe("http://192.168.31.188:8188");
+    });
 });
 
 describe("persistence merge stability", () => {

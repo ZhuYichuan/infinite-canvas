@@ -99,9 +99,11 @@ export function ChannelEditorDrawer({ open, channel, onSave, onClose }: { open: 
         if (proxyUrl && !/^https?:\/\/.+/i.test(proxyUrl)) {
             errors.url = t("config.channelEditor.comfyuiProxyUrlError");
         }
+        proxyUrl = proxyUrl.replace(/\/+$/, "");
         setProxyErrors(errors);
         if (Object.keys(errors).length) return;
 
+        const proxyToken = (draft.comfyuiProxyToken || "").trim();
         const savedWorkflows = currentWorkflows;
         const t2iDef = savedWorkflows.find((w) => w.category === "t2i" && w.isDefault) || savedWorkflows.find((w) => w.category === "t2i");
         const i2iDef = savedWorkflows.find((w) => w.category === "i2i" && w.isDefault) || savedWorkflows.find((w) => w.category === "i2i");
@@ -116,7 +118,10 @@ export function ChannelEditorDrawer({ open, channel, onSave, onClose }: { open: 
         onSave({
             ...draft,
             name: draft.name.trim() || t("config.channels.unnamed"),
+            baseUrl: proxyUrl,
             comfyuiProxyUrl: proxyUrl,
+            apiKey: proxyToken,
+            comfyuiProxyToken: proxyToken,
             workflows: savedWorkflows,
             models: normalizeChannelModels(draft.models),
             comfyuiT2iWorkflow: t2iDef ? { name: t2iDef.name, json: t2iDef.json, createdAt: t2iDef.createdAt, isBuiltin: t2iDef.isBuiltin } : undefined,

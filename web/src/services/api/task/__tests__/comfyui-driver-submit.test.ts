@@ -126,4 +126,29 @@ describe("ComfyuiTaskDriver.submitTask", () => {
         expect(caught).toBeInstanceOf(TaskExecutionError);
         expect((caught as TaskExecutionError).category).toBe("cancelled");
     });
+
+    it("prioritizes comfyuiProxyUrl over stale baseUrl and strips trailing slash", async () => {
+        const channelWithStaleBaseUrl: ModelChannel = {
+            id: "channel-2",
+            name: "渠道 2",
+            baseUrl: "http://127.0.0.1:8188",
+            comfyuiProxyUrl: "http://192.168.31.188:8188/",
+            apiKey: "",
+            comfyuiProxyToken: "test-token",
+            apiFormat: "comfyui",
+            models: [],
+        };
+
+        const params: TaskSubmissionParams = {
+            prompt: "cyberpunk skyline",
+        };
+
+        await comfyuiTaskDriver.submitTask(mockProfile, params, channelWithStaleBaseUrl);
+
+        expect(comfyApi.submitJob).toHaveBeenCalledWith(
+            expect.anything(),
+            "http://192.168.31.188:8188",
+            "test-token",
+        );
+    });
 });

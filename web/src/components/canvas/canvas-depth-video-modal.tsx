@@ -143,7 +143,7 @@ export function CanvasDepthVideoModal({
                         placeholder={t("canvas.depthVideo.modal.channelPlaceholder")}
                         options={channels.map((c) => {
                             const isDefault = c.id === config.channelId;
-                            const hostUrl = c.comfyuiProxyUrl?.trim() || "http://127.0.0.1:8188";
+                            const hostUrl = (c.comfyuiProxyUrl || c.baseUrl || "").trim().replace(/\/+$/, "") || "http://127.0.0.1:8188";
                             return {
                                 value: c.id,
                                 label: (

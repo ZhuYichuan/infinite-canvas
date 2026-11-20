@@ -7,6 +7,12 @@ description: Implemented changes that still need manual verification
 
 The current release needs manual verification in these areas:
 
+- 多渠道配置与默认渠道生成端点连通性验证：
+  - 自定义渠道地址保存同步：在「设置 -> 渠道设置」中新建或编辑一个 ComfyUI 渠道（例如输入地址 `http://192.168.31.188:8188/` 带尾部斜杠），保存后检查渠道卡片与属性，验证 `baseUrl` 与 `comfyuiProxyUrl` 保持同步且尾部斜杠被安全规范化移除；
+  - 设为默认渠道切换与生效：在多个渠道的场景下，将非第一项的渠道（如「渠道 2」）点击「设为默认」，验证全局 `channelId`、`baseUrl` 与 `apiKey` 即时对齐该默认渠道；
+  - 画布生成请求指向验证：在画布中新建图片或视频节点，或使用默认渠道发起生成，在浏览器开发者工具 Network 面板或服务端日志中检查发往 ComfyUI 的 `POST /prompt` 请求，验证请求已准确发往新默认渠道的 IP 与端口（如 `http://192.168.31.188:8188/prompt`），杜绝因旧残留或字段脱节回退打向 `http://127.0.0.1:8188`；
+  - 显式渠道模型选择优先级：当全局或节点指定了 `channel-id::model-name` 格式的模型时，验证任务生成引擎严格优先命中该模型所属的指定渠道，不再被全局默认渠道或历史渠道覆盖。
+
 - 模型 DSL 声明式 `@` 提示词转换模板（`mentionFormat`）与衍生工具工作流（`tool: true`）验证：
   - Qwen-Image-2.1 提示词标签转换：在画布中创建 Qwen 2.1 图片节点，连入 1~2 张参考图片，提示词输入 `融合 @图1 与 @图2`，点击生成并检查发往 ComfyUI 的提示词载荷，验证提示词中的标记已精准转换为 `融合 <image1> 与 <image2>`；
   - Flux.2 Dev 垫图融合提示词转换：在局部编辑/遮罩弹窗中选择 Flux.2 Dev 图生图，连入参考图并使用 `@` 提及，验证提交给 ComfyUI 的提示词同样转换为 `<image1>` 格式；

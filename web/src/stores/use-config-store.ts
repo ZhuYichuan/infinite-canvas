@@ -712,12 +712,19 @@ export const useConfigStore = create<ConfigStore>()(
                     ids: Array.isArray(persistedToolbar?.ids) ? persistedToolbar.ids : defaultToolbar.ids,
                     showLabels: typeof persistedToolbar?.showLabels === "boolean" ? persistedToolbar.showLabels : defaultToolbar.showLabels,
                 };
+                const defaultChannel = channels[0];
+                const defaultUrl = getChannelBaseUrl(defaultChannel);
+                const defaultToken = getChannelToken(defaultChannel);
+                const activeChannelId = defaultChannel?.id || config.channelId || "builtin";
                 return {
                     ...current,
                     webdav: { ...defaultWebdavSyncConfig, ...persistedWebdav },
                     config: {
                         ...config,
                         channelMode: "local",
+                        channelId: activeChannelId,
+                        baseUrl: defaultUrl,
+                        apiKey: defaultToken,
                         apiFormat: normalizeApiFormat(config.apiFormat),
                         channels,
                         models,
@@ -830,8 +837,25 @@ function mergeBuiltinSupportedModelIds(existing: string[] | undefined): string[]
     return result;
 }
 
+export function getChannelBaseUrl(channel?: Partial<ModelChannel> | null): string {
+    const raw = (channel?.comfyuiProxyUrl || channel?.baseUrl || "http://127.0.0.1:8188").trim();
+    return raw.replace(/\/+$/, "");
+}
+
+export function getChannelToken(channel?: Partial<ModelChannel> | null): string {
+    return (channel?.comfyuiProxyToken !== undefined ? channel.comfyuiProxyToken : channel?.apiKey || "").trim();
+}
+
 export function createModelChannel(channel?: Partial<ModelChannel>, options?: { preprovisionComfyuiModels?: boolean }): ModelChannel {
     const isCloud = isCloudChannel(channel);
+    const rawUrl = (channel?.comfyuiProxyUrl !== undefined
+        ? channel.comfyuiProxyUrl
+        : channel?.baseUrl !== undefined
+          ? channel.baseUrl
+          : isCloud
+            ? ""
+            : "http://127.0.0.1:8188").trim().replace(/\/+$/, "");
+    const rawToken = (channel?.comfyuiProxyToken !== undefined ? channel.comfyuiProxyToken : channel?.apiKey !== undefined ? channel.apiKey : "").trim();
     const workflows = getDefaultComfyuiWorkflows(channel);
     const defaultWorkflowItems = getDefaultComfyWorkflowItems(channel);
     const defaultModels = COMFYUI_BUILTIN_DEFAULT_MODELS;
@@ -839,12 +863,12 @@ export function createModelChannel(channel?: Partial<ModelChannel>, options?: { 
     const result: ModelChannel = {
         id: channel?.id?.trim() || nanoid(),
         name: channel?.name?.trim() || (isCloud ? "云端 ComfyUI" : "系统内置 ComfyUI"),
-        baseUrl: channel?.baseUrl || channel?.comfyuiProxyUrl || (isCloud ? "" : "http://127.0.0.1:8188"),
-        apiKey: channel?.apiKey !== undefined ? channel.apiKey : "",
+        baseUrl: rawUrl,
+        apiKey: rawToken,
         apiFormat: "comfyui",
         models: models.length ? models : options?.preprovisionComfyuiModels !== false ? [...defaultModels] : [],
-        comfyuiProxyUrl: channel?.comfyuiProxyUrl !== undefined ? channel.comfyuiProxyUrl : isCloud ? "" : "http://127.0.0.1:8188",
-        comfyuiProxyToken: channel?.comfyuiProxyToken !== undefined ? channel.comfyuiProxyToken : "",
+        comfyuiProxyUrl: rawUrl,
+        comfyuiProxyToken: rawToken,
         supportedModelIds: channel?.supportedModelIds !== undefined
             ? mergeBuiltinSupportedModelIds(channel.supportedModelIds)
             : [...DEFAULT_SUPPORTED_MODEL_IDS],
@@ -955,13 +979,13 @@ export function normalizeModelOptionValue(value: string | undefined, channels: M
 }
 
 export function resolveModelChannel(config: AiConfig, value?: string) {
-    if (config.channelId) {
-        const matched = config.channels.find((channel) => channel.id === config.channelId);
-        if (matched) return matched;
-    }
     const decoded = value ? decodeChannelModel(value) : null;
     if (decoded) {
         const matched = config.channels.find((channel) => channel.id === decoded.channelId);
+        if (matched) return matched;
+    }
+    if (config.channelId) {
+        const matched = config.channels.find((channel) => channel.id === config.channelId);
         if (matched) return matched;
     }
     const model = decoded?.model || value || config.model || config.imageModel || "";
@@ -985,8 +1009,8 @@ export function resolveModelRequestConfig(config: AiConfig, value: string) {
     return {
         ...config,
         model: modelOptionName(value || config.model),
-        baseUrl: channel.baseUrl || channel.comfyuiProxyUrl,
-        apiKey: channel.apiKey || channel.comfyuiProxyToken,
+        baseUrl: getChannelBaseUrl(channel),
+        apiKey: getChannelToken(channel),
         apiFormat: channel.apiFormat,
     };
 }

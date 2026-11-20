@@ -92,8 +92,8 @@ export async function createVideoGenerationTask(config: AiConfig, prompt: string
 
 export async function pollVideoGenerationTask(config: AiConfig, task: VideoGenerationTask, options?: VideoRequestOptions): Promise<VideoGenerationTaskState> {
     const channel = resolveModelChannel(config, task.model || config.videoModel || config.model);
-    const baseUrl = (channel.comfyuiProxyUrl || "").trim();
-    const token = channel.comfyuiProxyToken;
+    const baseUrl = (channel.comfyuiProxyUrl || channel.baseUrl || "").trim().replace(/\/+$/, "");
+    const token = channel.comfyuiProxyToken || channel.apiKey;
     try {
         const result = await pollComfyuiVideoJob(task.id, baseUrl, token, options?.signal, options?.onProgress);
         return { status: "completed", result };

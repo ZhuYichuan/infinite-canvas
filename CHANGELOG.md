@@ -2,6 +2,8 @@
 
 ## Unreleased
 
++ [修复] 修复多渠道配置下默认渠道切换后任务生成仍连接旧渠道 127.0.0.1:8188 的问题：解决渠道编辑抽屉仅保存 comfyuiProxyUrl 未同步 baseUrl 的数据脱节缺陷；重构端点解析优先级，在驱动层（ComfyuiTaskDriver）与请求解析中严格优先采纳 comfyuiProxyUrl 并自动抹除尾部斜杠；修复 setDefaultChannel 与 withChannels 未同步更新 channelId 与全局 baseUrl 的缺陷，并在配置持久化重水化时自动对齐默认渠道（index 0）端点信息；优化模型渠道解析优先级，确保显式声明的渠道前缀模型优先于全局 channelId 生效。
+
 + [新增] 模型 DSL 支持声明式 `@` 提示词转换模板（mentionFormat）与衍生工具工作流（tool: true）规范：在 WorkflowModelProfile 中引入 mentionFormat 声明式模板，支持按模型定制 `@` 引用的媒体替换字符（Qwen 2.1 与 Flux2.Dev 转换为 `<image1>...<imageN>`，MiniMax H3 与视频工具保持 `<Picture 1>`、`<Video 1>`、`<Audio 1>`，缺省自动平滑回退）；提示词生成上下文编译改造为提交时 JIT 动态获取对应模型 DSL 标签；为视频人脸精修与深度提取补齐独立 DSL Profile，与局部涂抹、垫图融合一同统一规范为 tool: true 衍生工具工作流。
 
 + [优化] 收敛主生成节点与工具工作流职责边界：将所有工具工作流（人脸修复、深度视频、局部编辑与多图参考）从 Config 节点与 Image/Video 节点主模型选择器中彻底剥离，生图模型精简聚焦为纯文生图（Qwen 2.1 与 Z-Turbo 2 款），工具仅在节点具备有效媒体内容时通过悬停工具栏与专属弹窗触发，并在渠道配置中统一收归为 tools 对象集中管理。

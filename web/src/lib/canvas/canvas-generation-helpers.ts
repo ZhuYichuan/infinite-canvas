@@ -155,7 +155,12 @@ export function buildGenerationConfig(config: AiConfig, node: CanvasNodeData | u
     const rawModel = videoTool
         ? undefined
         : node?.metadata?.modelId || (node?.metadata?.workflowId ? resolveModelIdFromWorkflowId(node.metadata.workflowId) : undefined) || node?.metadata?.model;
-    const channelId = node?.metadata?.channelId || config.channelId;
+    const hasChannel = (id?: string) => Boolean(id && config.channels?.some((c) => c.id === id));
+    const channelId = hasChannel(node?.metadata?.channelId)
+        ? node!.metadata!.channelId!
+        : hasChannel(config.channelId)
+          ? config.channelId
+          : config.channels?.[0]?.id;
     const workflowId = node?.metadata?.workflowId || config.workflowId;
     const model = videoTool ? workflowId! : resolveModelForCapability(config, rawModel, mode);
     let videoMode = node?.metadata?.videoMode;

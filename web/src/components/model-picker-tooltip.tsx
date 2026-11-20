@@ -36,7 +36,7 @@ export function ModelPickerTooltipContent({
                         <Server className="size-3 text-blue-400 shrink-0" />
                         <span className="truncate">
                             {channel.name || "ComfyUI 主机"}
-                            {channel.baseUrl ? ` (${channel.baseUrl.replace(/^https?:\/\//, "")})` : ""}
+                            {(channel.comfyuiProxyUrl || channel.baseUrl) ? ` (${(channel.comfyuiProxyUrl || channel.baseUrl).replace(/^https?:\/\//, "").replace(/\/+$/, "")})` : ""}
                         </span>
                     </div>
                 )}

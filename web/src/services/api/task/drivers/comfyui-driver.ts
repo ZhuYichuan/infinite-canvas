@@ -146,8 +146,8 @@ export function mapComfyErrorToTaskError(error: unknown, jobId: string): TaskExe
 }
 
 function resolveComfyuiChannelEndpoint(channel: ModelChannel): { baseUrl: string; token?: string } {
-    const baseUrl = (channel.baseUrl || channel.comfyuiProxyUrl || "http://127.0.0.1:8188").trim();
-    const token = channel.apiKey || channel.comfyuiProxyToken || "";
+    const baseUrl = (channel.comfyuiProxyUrl || channel.baseUrl || "http://127.0.0.1:8188").trim().replace(/\/+$/, "");
+    const token = channel.comfyuiProxyToken || channel.apiKey || "";
     return { baseUrl, token };
 }
 
