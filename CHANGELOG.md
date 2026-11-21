@@ -2,6 +2,8 @@
 
 ## Unreleased
 
++ [修复] 修复画布提交视频、音频与文本生成任务时未接入任务中心导致任务列表显示为空的问题：将视频、音频与文本生成及重试链路全面对接 useTaskStore，在 ComfyUI 提交时以真实 jobId 注册任务项并在排队、执行与重试过程中流式同步快照与采样进度，解决视频等长时间任务在执行期间任务中心活跃计数为 0 且列表为空的断层问题；强化 TaskDaemon 未决任务自检安全锁，防止在途本地临时占位任务被误判为丢失；补齐视频、音频与文本产物微缩卡片渲染与画布加载自动认领。
+
 + [修复] 修复多渠道配置下默认渠道切换后任务生成仍连接旧渠道 127.0.0.1:8188 的问题：解决渠道编辑抽屉仅保存 comfyuiProxyUrl 未同步 baseUrl 的数据脱节缺陷；重构端点解析优先级，在驱动层（ComfyuiTaskDriver）与请求解析中严格优先采纳 comfyuiProxyUrl 并自动抹除尾部斜杠；修复 setDefaultChannel 与 withChannels 未同步更新 channelId 与全局 baseUrl 的缺陷，并在配置持久化重水化时自动对齐默认渠道（index 0）端点信息；优化模型渠道解析优先级，确保显式声明的渠道前缀模型优先于全局 channelId 生效。
 
 + [新增] 模型 DSL 支持声明式 `@` 提示词转换模板（mentionFormat）与衍生工具工作流（tool: true）规范：在 WorkflowModelProfile 中引入 mentionFormat 声明式模板，支持按模型定制 `@` 引用的媒体替换字符（Qwen 2.1 与 Flux2.Dev 转换为 `<image1>...<imageN>`，MiniMax H3 与视频工具保持 `<Picture 1>`、`<Video 1>`、`<Audio 1>`，缺省自动平滑回退）；提示词生成上下文编译改造为提交时 JIT 动态获取对应模型 DSL 标签；为视频人脸精修与深度提取补齐独立 DSL Profile，与局部涂抹、垫图融合一同统一规范为 tool: true 衍生工具工作流。

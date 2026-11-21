@@ -8,6 +8,7 @@ import { ComfyuiApiError, ComfyuiNetworkError } from "@/services/api/comfyui";
 import { defaultConfig } from "@/stores/use-config-store";
 import { CanvasNodeType, type CanvasConnection, type CanvasNodeData } from "@/types/canvas";
 import type { CanvasProject } from "@/stores/canvas/use-canvas-store";
+import { useTaskStore } from "@/stores/canvas/use-task-store";
 
 const harness = vi.hoisted(() => ({
     project: null as unknown as CanvasProject,
@@ -158,6 +159,7 @@ async function mount(node: CanvasNodeData, otherNodes: CanvasNodeData[] = []) {
 }
 
 beforeEach(() => {
+    useTaskStore.setState({ activeTasks: {}, nodeTaskMap: {}, taskRecords: {} });
     vi.resetAllMocks();
     vi.stubGlobal("React", React);
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -651,4 +653,59 @@ describe("video tool operation submission", () => {
             expect(options.referenceVideos).toEqual([expect.objectContaining({ id: "source", url: originalVideo })]);
         });
     }
+
+    describe("task store integration for multimodal nodes", () => {
+        it("video: registers task in useTaskStore on submission and updates live progress", async () => {
+            const videoNode = makeNode(CanvasNodeType.Video, { prompt: "生成的视频提示词", content: undefined, status: "idle" });
+            await mount(videoNode);
+            harness.requestVideo.mockImplementation(async (_config: any, _prompt: any, _refs: any, options: any) => {
+                options?.onProgress?.("submitted", { jobId: "job-video-123" });
+                options?.onProgress?.("pending", { queuePosition: 2 });
+                options?.onProgress?.("running", { progressPct: 45, progressNodeClassType: "KSampler", progressNodeStep: 9, progressNodeSteps: 20 });
+                return { url: "http://127.0.0.1:8188/view?filename=test.mp4" };
+            });
+            harness.storeVideo.mockResolvedValue({ url: "http://127.0.0.1:8188/view?filename=test.mp4", storageKey: "store-key-1" });
+
+            await act(async () => {
+                await harness.generateRef.current(videoNode.id, "video", "生成的视频提示词");
+            });
+
+            const store = useTaskStore.getState();
+            expect(store.nodeTaskMap[videoNode.id]).toBe("job-video-123");
+            const record = store.taskRecords["job-video-123"];
+            expect(record).toBeDefined();
+            expect(record.nodeType).toBe("video");
+            expect(record.promptDigest).toBe("生成的视频提示词");
+            expect(record.snapshot.phase).toBe("success");
+            expect(record.snapshot.artifacts).toEqual([
+                expect.objectContaining({ type: "video", url: "http://127.0.0.1:8188/view?filename=test.mp4" }),
+            ]);
+        });
+
+        it("audio: registers task in useTaskStore and settles on success", async () => {
+            const { storeGeneratedAudio } = await import("@/services/api/audio");
+            vi.mocked(storeGeneratedAudio).mockResolvedValueOnce({ url: "http://127.0.0.1:8188/view?filename=test.mp3", storageKey: "audio-key-1" } as any);
+            const audioNode = makeNode(CanvasNodeType.Audio, { prompt: "测试音频提示词", content: undefined, status: "idle" });
+            await mount(audioNode);
+            harness.requestAudio.mockImplementation(async (_config: any, _prompt: any, options: any) => {
+                options?.onProgress?.("submitted", { jobId: "job-audio-456" });
+                options?.onProgress?.("running", { progressPct: 80 });
+                return { blob: new Blob(["audio-data"]), jobId: "job-audio-456", seed: 12345 };
+            });
+
+            await act(async () => {
+                await harness.generateRef.current(audioNode.id, "audio", "测试音频提示词");
+            });
+
+            const store = useTaskStore.getState();
+            expect(store.nodeTaskMap[audioNode.id]).toBe("job-audio-456");
+            const record = store.taskRecords["job-audio-456"];
+            expect(record).toBeDefined();
+            expect(record.nodeType).toBe("audio");
+            expect(record.snapshot.phase).toBe("success");
+            expect(record.snapshot.artifacts).toEqual([
+                expect.objectContaining({ type: "audio", url: "http://127.0.0.1:8188/view?filename=test.mp3" }),
+            ]);
+        });
+    });
 });

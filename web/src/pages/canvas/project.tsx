@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { requestImageQuestion } from "@/services/api/image";
 import { taskEngine } from "@/services/api/task";
+import type { TaskArtifact } from "@/services/api/task/types";
 import { useTaskStore, type TaskItemRecord } from "@/stores/canvas/use-task-store";
 import { generateRandomSeed, validateVideoToolInputs } from "@/services/api/comfyui";
 import { requestAudioGeneration, storeGeneratedAudio } from "@/services/api/audio";
@@ -498,11 +499,108 @@ function InfiniteCanvasPage() {
         const targetNode = nodesRef.current.find((n) => n.id === targetNodeId);
         const hasSuccess = targetNode?.metadata?.status === NODE_STATUS_SUCCESS || Boolean(targetNode?.metadata?.content) || Boolean(targetNode?.metadata?.images?.some((img) => Boolean(img.content)));
         if (hasSuccess) {
-            useTaskStore.getState().setTaskSnapshot(targetNodeId, {
-                jobId: targetNodeId,
-                phase: "success",
-            }, targetNodeId);
+            const mappedTaskId = useTaskStore.getState().nodeTaskMap[targetNodeId] || targetNodeId;
+            if (useTaskStore.getState().activeTasks[mappedTaskId]) {
+                useTaskStore.getState().setTaskSnapshot(mappedTaskId, {
+                    jobId: mappedTaskId,
+                    phase: "success",
+                }, targetNodeId);
+            }
         }
+    }, []);
+
+    const syncNodeTaskProgress = useCallback((
+        targetNodeId: string,
+        mode: string,
+        nodeTitle: string,
+        modelName: string | undefined,
+        promptDigest: string | undefined,
+        getJobId: () => string,
+        setJobId: (id: string) => void,
+        status: string,
+        detail?: NodeGenerationProgressDetail,
+    ) => {
+        if (status === "submitted" && detail?.jobId) {
+            const nextJobId = detail.jobId;
+            setJobId(nextJobId);
+            if (targetNodeId !== nextJobId) {
+                useTaskStore.getState().removeTask(targetNodeId);
+            }
+            useTaskStore.getState().recordTask({
+                taskId: nextJobId,
+                nodeId: targetNodeId,
+                nodeTitle,
+                nodeType: mode,
+                modelName,
+                promptDigest,
+                createdAt: Date.now(),
+                snapshot: {
+                    jobId: nextJobId,
+                    phase: "pending",
+                    queuePosition: detail?.queuePosition || 1,
+                },
+            });
+        } else {
+            const jobId = getJobId();
+            if (!jobId) return;
+            if (status === "pending") {
+                useTaskStore.getState().setTaskSnapshot(jobId, {
+                    jobId,
+                    phase: "pending",
+                    queuePosition: detail?.queuePosition,
+                }, targetNodeId);
+            } else if (status === "running") {
+                useTaskStore.getState().setTaskSnapshot(jobId, {
+                    jobId,
+                    phase: "running",
+                    progressPct: detail?.progressPct,
+                    progressNode: detail?.progressNodeClassType ? {
+                        classType: detail.progressNodeClassType,
+                        step: detail.progressNodeStep,
+                        steps: detail.progressNodeSteps,
+                    } : undefined,
+                }, targetNodeId);
+            } else if (status === "network_retry") {
+                useTaskStore.getState().setTaskSnapshot(jobId, {
+                    jobId,
+                    phase: "running",
+                    networkRetry: {
+                        count: 1,
+                        maxRetries: 5,
+                        baseUrl: "",
+                        message: detail?.message,
+                    },
+                }, targetNodeId);
+            }
+        }
+    }, []);
+
+    const syncNodeTaskSuccess = useCallback((
+        targetNodeId: string,
+        jobId: string,
+        artifact: TaskArtifact,
+    ) => {
+        const finalJobId = jobId || useTaskStore.getState().nodeTaskMap[targetNodeId];
+        if (!finalJobId) return;
+        useTaskStore.getState().setTaskSnapshot(finalJobId, {
+            jobId: finalJobId,
+            phase: "success",
+            artifacts: [artifact],
+        }, targetNodeId);
+    }, []);
+
+    const syncNodeTaskError = useCallback((
+        targetNodeId: string,
+        jobId: string,
+        error: unknown,
+    ) => {
+        const isCanceled = isGenerationCanceled(error);
+        const finalTaskId = jobId || useTaskStore.getState().nodeTaskMap[targetNodeId] || targetNodeId;
+        useTaskStore.getState().setTaskSnapshot(finalTaskId, {
+            jobId: finalTaskId,
+            phase: isCanceled ? "cancelled" : "error",
+            error: error instanceof Error ? error.message : String(error),
+        }, targetNodeId);
     }, []);
 
     const stopGenerationByRunningId = useCallback((runningId: string) => {
@@ -4054,6 +4152,7 @@ function InfiniteCanvasPage() {
                         : isEmptyVideoNode
                           ? runController
                           : startGenerationRequest(videoId, nodeId, nodeId, runController);
+                    let currentJobId = "";
                     try {
                         if (videoTool) validateVideoToolInputs(videoTool, generationContext);
                         const video = await storeGeneratedVideo(
@@ -4070,9 +4169,25 @@ function InfiniteCanvasPage() {
                                 seed: nextSeed,
                                 onProgress: (status, detail) => {
                                     setNodes((prev) => updateNodeGenerationProgress(prev, videoId, status, detail));
+                                    syncNodeTaskProgress(
+                                        videoId,
+                                        "video",
+                                        videoNode.title,
+                                        generationConfig.model,
+                                        effectivePrompt.slice(0, 60),
+                                        () => currentJobId,
+                                        (id) => { currentJobId = id; },
+                                        status,
+                                        detail,
+                                    );
                                 },
                             }),
                         );
+                        syncNodeTaskSuccess(videoId, currentJobId, {
+                            type: "video",
+                            url: video.url,
+                            storageKey: video.storageKey,
+                        });
                         setNodes((prev) =>
                             prev.map((node) => {
                                 if (node.id !== videoId) return node;
@@ -4113,6 +4228,9 @@ function InfiniteCanvasPage() {
                             }),
                         );
                         setNodes((prev) => settleCanvasGeneration(prev, { nodeId: videoId, sourceNodeId: nodeId }));
+                    } catch (error) {
+                        syncNodeTaskError(videoId, currentJobId, error);
+                        throw error;
                     } finally {
                         finishGenerationRequest(videoId, controller);
                     }
@@ -4173,13 +4291,27 @@ function InfiniteCanvasPage() {
                         : isEmptyAudioNode
                           ? runController
                           : startGenerationRequest(audioId, nodeId, nodeId, runController);
+                    let currentJobId = "";
                     try {
                         const duration = Number(sourceNode?.metadata?.seconds || generationConfig.audioSeconds) || 60;
                         const initialSeed = sourceNode?.metadata?.seed;
                         const modelId = sourceNode?.metadata?.modelId || "audio-minimax-music-3";
                         const result = await requestAudioGeneration(generationConfig, effectivePrompt, {
                             signal: controller.signal,
-                            onProgress: (status, detail) => setNodes((prev) => updateNodeGenerationProgress(prev, audioId, status, detail)),
+                            onProgress: (status, detail) => {
+                                setNodes((prev) => updateNodeGenerationProgress(prev, audioId, status, detail));
+                                syncNodeTaskProgress(
+                                    audioId,
+                                    "audio",
+                                    audioNode.title,
+                                    modelId,
+                                    effectivePrompt.slice(0, 60),
+                                    () => currentJobId,
+                                    (id) => { currentJobId = id; },
+                                    status,
+                                    detail,
+                                );
+                            },
                             duration,
                             seed: initialSeed,
                             model: modelId,
@@ -4187,6 +4319,11 @@ function InfiniteCanvasPage() {
                             workflowId: sourceNode?.metadata?.workflowId,
                         });
                         const audio = await storeGeneratedAudio(result.blob);
+                        syncNodeTaskSuccess(audioId, currentJobId || result.jobId, {
+                            type: "audio",
+                            url: audio.url,
+                            storageKey: audio.storageKey,
+                        });
                         setNodes((prev) =>
                             prev.map((node) =>
                                 node.id === audioId
@@ -4211,6 +4348,9 @@ function InfiniteCanvasPage() {
                             ),
                         );
                         setNodes((prev) => settleCanvasGeneration(prev, { nodeId: audioId, sourceNodeId: nodeId }));
+                    } catch (error) {
+                        syncNodeTaskError(audioId, currentJobId, error);
+                        throw error;
                     } finally {
                         finishGenerationRequest(audioId, controller);
                     }
@@ -4299,6 +4439,7 @@ function InfiniteCanvasPage() {
                 const results = await Promise.all(
                     textIds.map(async (textId, index): Promise<CanvasNodeText | null> => {
                         let streamed = "";
+                        let currentJobId = "";
                         const slotSeed = (nextSeed + index) % 9007199254740991;
                         try {
                             const answer = await requestImageQuestion(
@@ -4343,10 +4484,25 @@ function InfiniteCanvasPage() {
                                                     : n,
                                             );
                                         });
+                                        syncNodeTaskProgress(
+                                            rootId,
+                                            "text",
+                                            rootNode.title,
+                                            generationConfig.textModel || generationConfig.model,
+                                            effectivePrompt.slice(0, 60),
+                                            () => currentJobId,
+                                            (id) => { currentJobId = id; },
+                                            status,
+                                            detail,
+                                        );
                                     },
                                 },
                             );
                             const content = answer || streamed;
+                            syncNodeTaskSuccess(rootId, currentJobId, {
+                                type: "text",
+                                text: content,
+                            });
                             setNodes((prev) =>
                                 prev.map((node) =>
                                     node.id === rootId
@@ -4367,6 +4523,7 @@ function InfiniteCanvasPage() {
                             );
                             return { id: textId, status: NODE_STATUS_SUCCESS, content } satisfies CanvasNodeText;
                         } catch (error) {
+                            syncNodeTaskError(rootId, currentJobId, error);
                             if (isGenerationCanceled(error)) return null;
                             const errorDetails = error instanceof Error ? error.message : t("canvas.projectPage.generationFailed");
                             setNodes((prev) => failCanvasGeneration(prev, { nodeId: rootId, sourceNodeId: nodeId, slotId: textId, error, intent }));
@@ -4546,6 +4703,7 @@ function InfiniteCanvasPage() {
             try {
                 if (mode === "text") {
                     let streamed = "";
+                    let currentJobId = resumeJobId || "";
                     const answer = await requestImageQuestion(
                         generationConfig,
                         buildNodeResponseMessages({ ...context, prompt: context.prompt }),
@@ -4556,17 +4714,36 @@ function InfiniteCanvasPage() {
                         {
                             signal: controller.signal,
                             jobId: resumeJobId,
-                            onProgress: (status, detail) => setNodes((prev) => updateNodeGenerationProgress(prev, node.id, status, detail, retryTextId)),
+                            onProgress: (status, detail) => {
+                                setNodes((prev) => updateNodeGenerationProgress(prev, node.id, status, detail, retryTextId));
+                                syncNodeTaskProgress(
+                                    node.id,
+                                    "text",
+                                    node.title,
+                                    node.metadata?.model || generationConfig.model,
+                                    prompt.slice(0, 60),
+                                    () => currentJobId,
+                                    (id) => { currentJobId = id; },
+                                    status,
+                                    detail,
+                                );
+                            },
                         },
                     );
+                    const content = answer || streamed;
+                    syncNodeTaskSuccess(node.id, currentJobId, {
+                        type: "text",
+                        text: content,
+                    });
                     setNodes((prev) =>
                         prev.map((item) =>
                             item.id === node.id
-                                ? { ...item, metadata: { ...item.metadata, ...(!retryTextId || item.metadata?.primaryTextId === retryTextId ? { content: answer || streamed } : {}), texts: item.metadata?.texts?.map((slot) => slot.id === retryTextId ? { ...slot, content: answer || streamed, status: NODE_STATUS_SUCCESS, errorDetails: undefined, jobId: undefined, isTimeout: undefined } : slot), status: NODE_STATUS_SUCCESS, errorDetails: undefined, jobId: undefined, isTimeout: undefined } }
+                                ? { ...item, metadata: { ...item.metadata, ...(!retryTextId || item.metadata?.primaryTextId === retryTextId ? { content } : {}), texts: item.metadata?.texts?.map((slot) => slot.id === retryTextId ? { ...slot, content, status: NODE_STATUS_SUCCESS, errorDetails: undefined, jobId: undefined, isTimeout: undefined } : slot), status: NODE_STATUS_SUCCESS, errorDetails: undefined, jobId: undefined, isTimeout: undefined } }
                                 : item,
                         ),
                     );
                 } else if (mode === "video") {
+                    let currentJobId = resumeJobId || "";
                     if (videoTool && !isResume) validateVideoToolInputs(videoTool, context);
                     const video = await storeGeneratedVideo(
                         await requestVideoGeneration(generationConfig, prompt, context.referenceImages, {
@@ -4580,9 +4757,27 @@ function InfiniteCanvasPage() {
                             referenceVideos: context.referenceVideos,
                             referenceAudios: context.referenceAudios,
                             jobId: resumeJobId,
-                            onProgress: (status, detail) => setNodes((prev) => updateNodeGenerationProgress(prev, node.id, status, detail)),
+                            onProgress: (status, detail) => {
+                                setNodes((prev) => updateNodeGenerationProgress(prev, node.id, status, detail));
+                                syncNodeTaskProgress(
+                                    node.id,
+                                    "video",
+                                    node.title,
+                                    node.metadata?.modelId || generationConfig.model,
+                                    prompt.slice(0, 60),
+                                    () => currentJobId,
+                                    (id) => { currentJobId = id; },
+                                    status,
+                                    detail,
+                                );
+                            },
                         }),
                     );
+                    syncNodeTaskSuccess(node.id, currentJobId, {
+                        type: "video",
+                        url: video.url,
+                        storageKey: video.storageKey,
+                    });
                     const videoSize = fitNodeSize(video.width || node.width, video.height || node.height, VIDEO_NODE_MAX_WIDTH, VIDEO_NODE_MAX_HEIGHT);
                     setNodes((prev) =>
                         prev.map((item) =>
@@ -4608,13 +4803,27 @@ function InfiniteCanvasPage() {
                         ),
                     );
                 } else if (mode === "audio") {
+                    let currentJobId = resumeJobId || "";
                     const duration = Number(node.metadata?.seconds || generationConfig.audioSeconds) || 60;
                     const initialSeed = node.metadata?.seed;
                     const modelId = node.metadata?.modelId || "audio-minimax-music-3";
                     const result = await requestAudioGeneration(generationConfig, prompt, {
                         signal: controller.signal,
                         jobId: resumeJobId,
-                        onProgress: (status, detail) => setNodes((prev) => updateNodeGenerationProgress(prev, node.id, status, detail)),
+                        onProgress: (status, detail) => {
+                            setNodes((prev) => updateNodeGenerationProgress(prev, node.id, status, detail));
+                            syncNodeTaskProgress(
+                                node.id,
+                                "audio",
+                                node.title,
+                                modelId,
+                                prompt.slice(0, 60),
+                                () => currentJobId,
+                                (id) => { currentJobId = id; },
+                                status,
+                                detail,
+                            );
+                        },
                         duration,
                         seed: initialSeed,
                         model: modelId,
@@ -4622,6 +4831,11 @@ function InfiniteCanvasPage() {
                         workflowId: node.metadata?.workflowId,
                     });
                     const audio = await storeGeneratedAudio(result.blob);
+                    syncNodeTaskSuccess(node.id, currentJobId || result.jobId, {
+                        type: "audio",
+                        url: audio.url,
+                        storageKey: audio.storageKey,
+                    });
                     setNodes((prev) =>
                         prev.map((item) =>
                             item.id === node.id
@@ -4750,7 +4964,14 @@ function InfiniteCanvasPage() {
 
                 setNodes((prev) => settleCanvasGeneration(prev, { nodeId: node.id, sourceNodeId: originConfigId }));
             } catch (error) {
-                if (isGenerationCanceled(error)) return;
+                const isCanceled = isGenerationCanceled(error);
+                const activeTaskId = useTaskStore.getState().nodeTaskMap[node.id] || node.id;
+                useTaskStore.getState().setTaskSnapshot(activeTaskId, {
+                    jobId: activeTaskId,
+                    phase: isCanceled ? "cancelled" : "error",
+                    error: error instanceof Error ? error.message : String(error),
+                }, node.id);
+                if (isCanceled) return;
                 const errorDetails = error instanceof Error ? error.message : t("canvas.projectPage.generationFailed");
                 message.error(errorDetails);
                 setNodes((prev) => failCanvasGeneration(prev, { nodeId: node.id, sourceNodeId: originConfigId, slotId: imageId || retryTextId, error, intent }));
@@ -4955,6 +5176,18 @@ function InfiniteCanvasPage() {
                                 };
                             }
                         } else if (artifact.type === "video" && artifact.url) {
+                            hasChanged = true;
+                            nextNode = {
+                                ...nextNode,
+                                metadata: {
+                                    ...nextNode.metadata,
+                                    content: artifact.url,
+                                    storageKey: artifact.storageKey || nextNode.metadata?.storageKey,
+                                    status: NODE_STATUS_SUCCESS,
+                                    errorDetails: undefined,
+                                },
+                            };
+                        } else if (artifact.type === "audio" && artifact.url) {
                             hasChanged = true;
                             nextNode = {
                                 ...nextNode,

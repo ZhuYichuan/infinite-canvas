@@ -303,14 +303,36 @@ export function CanvasTaskCenter({ onLocateNode, onRetryTask, onCancelTask, onCa
                 ) : null}
 
                 {/* 产物微缩预览 */}
-                {isSuccess && primaryArtifact?.url && primaryArtifact.type === "image" ? (
+                {isSuccess && primaryArtifact ? (
                     <div className="mt-1.5 flex items-center gap-2">
-                        <img
-                            src={primaryArtifact.url}
-                            alt=""
-                            className="size-10 rounded border object-cover"
-                            style={{ borderColor: theme.node.stroke }}
-                        />
+                        {primaryArtifact.type === "image" && primaryArtifact.url ? (
+                            <img
+                                src={primaryArtifact.url}
+                                alt=""
+                                className="size-10 rounded border object-cover"
+                                style={{ borderColor: theme.node.stroke }}
+                            />
+                        ) : primaryArtifact.type === "video" && primaryArtifact.url ? (
+                            <video
+                                src={primaryArtifact.url}
+                                className="size-10 rounded border object-cover"
+                                style={{ borderColor: theme.node.stroke }}
+                            />
+                        ) : primaryArtifact.type === "audio" ? (
+                            <div
+                                className="flex size-10 items-center justify-center rounded border"
+                                style={{ borderColor: theme.node.stroke, color: theme.node.text }}
+                            >
+                                <Music className="size-5 opacity-70" />
+                            </div>
+                        ) : primaryArtifact.type === "text" && primaryArtifact.text ? (
+                            <div
+                                className="line-clamp-2 max-h-10 max-w-[200px] overflow-hidden rounded border px-1.5 py-1 text-[10px] opacity-75"
+                                style={{ borderColor: theme.node.stroke, color: theme.node.text }}
+                            >
+                                {primaryArtifact.text}
+                            </div>
+                        ) : null}
                         <span className="text-[10px] opacity-50" style={{ color: theme.node.text }}>
                             {t("canvas.taskCenter.taskSuccess")} · 点击卡片聚焦
                         </span>

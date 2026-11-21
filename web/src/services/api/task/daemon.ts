@@ -77,6 +77,10 @@ export class TaskDaemon {
         const records = Object.values(useTaskStore.getState().taskRecords);
         const unsettled = records.filter((rec) => {
             const phase = rec.snapshot?.phase;
+            // 忽略未获得真实远端 jobId 的本地在途临时占位任务（由前台在收到 submitted 事件后换取真实 jobId）
+            if (rec.taskId === rec.nodeId && Date.now() - rec.createdAt < 60000) {
+                return false;
+            }
             return (phase === "pending" || phase === "running") && !this.inFlightProbes.has(rec.taskId);
         });
 
