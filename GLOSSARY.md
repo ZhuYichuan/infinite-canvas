@@ -130,3 +130,41 @@ _Avoid_: NSFW list, blocked series, blacklist
 **My Asset**:
 A user-owned asset stored in the local asset store, in contrast to a System Preset Asset. Both can be inserted into a node, but only My Assets can be edited or removed.
 _Avoid_: User asset, uploaded asset
+
+## Community
+
+**Community Channel**:
+The top-level audience track organizing the community (`all`, `visual`, `llm`, `exchange`), grouping related **Community Boards** without duplicating their topic taxonomy.
+_Avoid_: Category tab, section group, feed mode
+
+**Community Board**:
+A scoped topical space inside one **Community Channel** (such as showcase, workflows, canvas templates, LLM knowledge, cross-modal & plugins, or Q&A & events) with a consistent primary interaction affordance.
+_Avoid_: Forum, sub-forum, channel
+
+**Tag Dimension**:
+One of six structured classification axes (`format`, `domain`, `stack`, `scene`, `hardware`, `intent`) applied orthogonally to every **Community Post** alongside freeform `#topics`.
+_Avoid_: Filter group, tag category, facet list
+
+**Community Post**:
+The universal domain entry published on a **Community Board**, spanning visual showcases, standardized ComfyUI workflows, **Canvas Templates**, **Knowledge Series** articles, plugin packs, polls, and Q&A threads.
+_Avoid_: Feed item, thread card, article record
+
+**Canvas Template**:
+A multi-node, pre-wired infinite canvas project published on a **Community Post** that a user clones into a new local canvas project with one action, triggering automatic dependency notices.
+_Avoid_: Project preset, workflow bundle, canvas preset
+
+**Knowledge Series**:
+A curated multi-part sequence of long-form AI and LLM articles authored around one theme, distinct from a **Preset Series** of reference assets.
+_Avoid_: Preset Series, article album, course playlist
+
+**Showcase Reply**:
+A comment on a **Community Post** carrying the responder's own reproduced image or video result and generation parameter summary.
+_Avoid_: Homework post, image comment, result attachment
+
+**Workflow Verification**:
+A community user's confirmation signal (`verifiedRuns`) recorded on a standardized workflow **Community Post** indicating the workflow executed successfully on local or cloud hardware.
+_Avoid_: Run vote, test badge, health check
+
+**Community Repository**:
+The persistence and query seam decoupling community UI rendering and local demonstration state from future remote backend APIs, authentication, and object storage.
+_Avoid_: Mock store, community API client, feed service
