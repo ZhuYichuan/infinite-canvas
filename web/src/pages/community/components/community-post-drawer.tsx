@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { Button, Checkbox, Drawer, Input, Progress, Tag } from "antd";
+import { useMemo, useRef, useState } from "react";
+import { App, Button, Checkbox, Drawer, Input, Progress, Tag } from "antd";
+import copy from "copy-to-clipboard";
 import {
     Bookmark,
     Check,
@@ -10,6 +11,7 @@ import {
     ImagePlus,
     Layers,
     MessageSquare,
+    Share2,
     Sparkles,
 } from "lucide-react";
 import { Streamdown } from "streamdown";
@@ -24,10 +26,25 @@ interface CommunityPostDrawerProps {
     onClose: () => void;
 }
 
+function readImageDataUrl(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ""));
+        reader.onerror = () => reject(new Error("读取图片失败"));
+        reader.readAsDataURL(file);
+    });
+}
+
 export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawerProps) {
+    const { message } = App.useApp();
     const [commentText, setCommentText] = useState("");
     const [withShowcase, setWithShowcase] = useState(false);
+    const [showcaseUrl, setShowcaseUrl] = useState("");
+    const [showcaseCaption, setShowcaseCaption] = useState("");
+    const [showcaseParams, setShowcaseParams] = useState("");
     const [showBefore, setShowBefore] = useState(false);
+    const markdownRef = useRef<HTMLDivElement>(null);
+    const showcaseFileRef = useRef<HTMLInputElement>(null);
 
     const boardMeta = useMemo(
         () => (post ? COMMUNITY_BOARDS.find((b) => b.id === post.board) : undefined),
@@ -61,11 +78,37 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
     const votedOpt = state.votedOptionByPost[post.id];
     const allDimTags = Object.values(post.tags).flat().filter(Boolean) as string[];
 
+    const scrollToHeading = (headingText: string) => {
+        const root = markdownRef.current;
+        if (!root) return;
+        const nodes = Array.from(root.querySelectorAll("h2, h3"));
+        const match = nodes.find((el) => el.textContent?.trim() === headingText);
+        match?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    };
+
+    const handleShare = () => {
+        copy(`${post.title}\n${post.summary}`);
+        message.success("已复制帖子分享摘要到剪贴板");
+    };
+
     const handleSubmitComment = () => {
         if (!commentText.trim()) return;
-        state.addComment(post.id, commentText, withShowcase);
+        state.addComment(
+            post.id,
+            commentText,
+            withShowcase
+                ? {
+                      imageUrl: showcaseUrl,
+                      caption: showcaseCaption,
+                      paramsSummary: showcaseParams,
+                  }
+                : undefined,
+        );
         setCommentText("");
         setWithShowcase(false);
+        setShowcaseUrl("");
+        setShowcaseCaption("");
+        setShowcaseParams("");
     };
 
     return (
@@ -100,7 +143,14 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
                     </h2>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 pb-3 dark:border-stone-800">
-                        <div className="flex items-center gap-2.5">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onClose();
+                                state.setCreatorTarget(post.author.name);
+                            }}
+                            className="flex cursor-pointer items-center gap-2.5 text-left transition hover:opacity-80"
+                        >
                             <div className="flex size-8 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-white dark:bg-stone-100 dark:text-stone-900">
                                 {post.author.avatarText}
                             </div>
@@ -113,9 +163,9 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
                                         </span>
                                     )}
                                 </div>
-                                <div className="text-[11px] text-stone-400">{post.createdAt}</div>
+                                <div className="text-[11px] text-stone-400">{post.createdAt} · 点击查看主页</div>
                             </div>
-                        </div>
+                        </button>
 
                         <div className="flex items-center gap-2">
                             <Button
@@ -133,6 +183,9 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
                                 onClick={() => state.toggleBookmark(post.id)}
                             >
                                 {post.bookmarks}
+                            </Button>
+                            <Button size="small" icon={<Share2 className="size-3.5" />} onClick={handleShare}>
+                                分享
                             </Button>
                         </div>
                     </div>
@@ -273,8 +326,8 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
                         </div>
                         {post.templatePayload && (
                             <div className="text-[11px] text-stone-500">
-                                依赖插件：{post.templatePayload.requiredNodes.join("、")} · 模型：
-                                {post.templatePayload.requiredModels.join("、")}
+                                依赖插件：{post.templatePayload.requiredNodes.join("、") || "无"} · 模型：
+                                {post.templatePayload.requiredModels.join("、") || "按节点配置"}
                             </div>
                         )}
                     </div>
@@ -323,24 +376,29 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
                         {headings.length > 0 && (
                             <div className="rounded-lg border border-stone-200/80 bg-stone-50/70 p-3 dark:border-stone-800 dark:bg-stone-900/50">
                                 <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-400">
-                                    文章目录大纲
+                                    文章目录大纲（点击跳转）
                                 </div>
-                                <div className="flex flex-col gap-1">
+                                <div className="flex flex-col items-start gap-1">
                                     {headings.map((h, i) => (
-                                        <span
+                                        <button
                                             key={`${h.text}-${i}`}
-                                            className={`text-xs text-stone-600 dark:text-stone-300 ${
+                                            type="button"
+                                            onClick={() => scrollToHeading(h.text)}
+                                            className={`cursor-pointer text-left text-xs text-stone-600 transition hover:text-stone-950 hover:underline dark:text-stone-300 dark:hover:text-white ${
                                                 h.level === 3 ? "pl-3 text-stone-500" : "font-medium"
                                             }`}
                                         >
                                             {h.level === 3 ? "· " : ""}
                                             {h.text}
-                                        </span>
+                                        </button>
                                     ))}
                                 </div>
                             </div>
                         )}
-                        <div className="agent-streamdown rounded-xl border border-stone-200/70 p-4 text-sm leading-relaxed dark:border-stone-800">
+                        <div
+                            ref={markdownRef}
+                            className="agent-streamdown rounded-xl border border-stone-200/70 p-4 text-sm leading-relaxed dark:border-stone-800"
+                        >
                             <Streamdown>{post.markdown}</Streamdown>
                         </div>
                     </div>
@@ -395,7 +453,19 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
                                             </Tag>
                                         )}
                                     </div>
-                                    <span className="text-[11px] text-stone-400">{c.createdAt}</span>
+                                    <div className="flex items-center gap-2">
+                                        {post.kind === "qa" && !c.isAcceptedAnswer && (
+                                            <Button
+                                                size="small"
+                                                type="link"
+                                                className="!h-auto !p-0 !text-[11px]"
+                                                onClick={() => state.acceptAnswer(post.id, c.id)}
+                                            >
+                                                采纳为最佳答案
+                                            </Button>
+                                        )}
+                                        <span className="text-[11px] text-stone-400">{c.createdAt}</span>
+                                    </div>
                                 </div>
                                 <p className="whitespace-pre-line leading-relaxed text-stone-700 dark:text-stone-300">
                                     {c.content}
@@ -430,6 +500,46 @@ export function CommunityPostDrawer({ post, state, onClose }: CommunityPostDrawe
                             onChange={(e) => setCommentText(e.target.value)}
                             placeholder="写下你的技术探讨、报错补充，或附带复现返图交作业..."
                         />
+                        {withShowcase && (
+                            <div className="grid gap-2 rounded-lg bg-stone-50 p-2.5 sm:grid-cols-3 dark:bg-stone-900/70">
+                                <div className="flex items-center gap-1.5">
+                                    <Input
+                                        size="small"
+                                        value={showcaseUrl}
+                                        onChange={(e) => setShowcaseUrl(e.target.value)}
+                                        placeholder="返图 URL 或右侧上传"
+                                    />
+                                    <Button
+                                        size="small"
+                                        icon={<ImagePlus className="size-3.5" />}
+                                        onClick={() => showcaseFileRef.current?.click()}
+                                    />
+                                    <input
+                                        ref={showcaseFileRef}
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={async (e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) setShowcaseUrl(await readImageDataUrl(file));
+                                            e.target.value = "";
+                                        }}
+                                    />
+                                </div>
+                                <Input
+                                    size="small"
+                                    value={showcaseCaption}
+                                    onChange={(e) => setShowcaseCaption(e.target.value)}
+                                    placeholder="返图说明（如：夜景赛博重绘）"
+                                />
+                                <Input
+                                    size="small"
+                                    value={showcaseParams}
+                                    onChange={(e) => setShowcaseParams(e.target.value)}
+                                    placeholder="复现参数（如：6步 · 1344×768）"
+                                />
+                            </div>
+                        )}
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <Checkbox checked={withShowcase} onChange={(e) => setWithShowcase(e.target.checked)}>
                                 <span className="inline-flex items-center gap-1 text-xs text-stone-600 dark:text-stone-300">

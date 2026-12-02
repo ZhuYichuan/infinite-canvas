@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { App } from "antd";
 
@@ -9,7 +9,6 @@ import {
 import type {
     CommunityBoardId,
     CommunityChannelId,
-    CommunityRepository,
     CommunitySortMode,
     NewPostDraft,
     ShowcaseAttachment,
@@ -24,7 +23,7 @@ function shouldPreferListLayout(channel: CommunityChannelId, board: CommunityBoa
     return channel === "llm" || channel === "exchange";
 }
 
-export function useCommunityState(repository?: CommunityRepository) {
+export function useCommunityState(repository?: LocalCommunityRepository) {
     const { message } = App.useApp();
     const navigate = useNavigate();
     const repo = useMemo(() => repository ?? new LocalCommunityRepository(), [repository]);
@@ -34,20 +33,56 @@ export function useCommunityState(repository?: CommunityRepository) {
     const [activeBoard, setActiveBoard] = useState<CommunityBoardId | "all">("all");
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+    const [selectedSeries, setSelectedSeries] = useState<string | null>(null);
     const [searchKeyword, setSearchKeyword] = useState("");
     const [sortMode, setSortMode] = useState<CommunitySortMode>("hot");
     const [manualViewMode, setManualViewMode] = useState<CommunityViewMode | null>(null);
 
-    const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
-    const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(() => new Set());
-    const [verifiedIds, setVerifiedIds] = useState<Set<string>>(() => new Set());
-    const [installedIds, setInstalledIds] = useState<Set<string>>(() => new Set());
-    const [votedOptionByPost, setVotedOptionByPost] = useState<Record<string, string>>({});
-
     const [activePostId, setActivePostId] = useState<string | null>(null);
     const [composerOpen, setComposerOpen] = useState(false);
+    const [creatorTarget, setCreatorTarget] = useState<string | null>(null);
 
     const bump = () => setVersion((v) => v + 1);
+
+    useEffect(() => {
+        let mounted = true;
+        void repo.hydrate().then(() => {
+            if (mounted) bump();
+        });
+        return () => {
+            mounted = false;
+        };
+    }, [repo]);
+
+    const likedIds = useMemo(() => {
+        void version;
+        return new Set(repo.listPosts().filter((p) => repo.isLiked(p.id)).map((p) => p.id));
+    }, [repo, version]);
+
+    const bookmarkedIds = useMemo(() => {
+        void version;
+        return new Set(repo.listPosts().filter((p) => repo.isBookmarked(p.id)).map((p) => p.id));
+    }, [repo, version]);
+
+    const verifiedIds = useMemo(() => {
+        void version;
+        return new Set(repo.listPosts().filter((p) => repo.isVerified(p.id)).map((p) => p.id));
+    }, [repo, version]);
+
+    const installedIds = useMemo(() => {
+        void version;
+        return new Set(repo.listPosts().filter((p) => repo.isInstalled(p.id)).map((p) => p.id));
+    }, [repo, version]);
+
+    const votedOptionByPost = useMemo(() => {
+        void version;
+        const map: Record<string, string> = {};
+        for (const post of repo.listPosts()) {
+            const opt = repo.getVotedOption(post.id);
+            if (opt) map[post.id] = opt;
+        }
+        return map;
+    }, [repo, version]);
 
     const visibleBoards = useMemo(() => {
         if (activeChannel === "all") return COMMUNITY_BOARDS;
@@ -66,10 +101,11 @@ export function useCommunityState(repository?: CommunityRepository) {
             board: activeBoard,
             tags: selectedTags,
             topic: selectedTopic,
+            series: selectedSeries,
             keyword: searchKeyword,
             sort: sortMode,
         });
-    }, [repo, version, activeChannel, activeBoard, selectedTags, selectedTopic, searchKeyword, sortMode]);
+    }, [repo, version, activeChannel, activeBoard, selectedTags, selectedTopic, selectedSeries, searchKeyword, sortMode]);
 
     const activePost = useMemo(() => {
         if (!activePostId) return null;
@@ -103,35 +139,28 @@ export function useCommunityState(repository?: CommunityRepository) {
         setSelectedTopic((prev) => (prev === topic ? null : topic));
     };
 
+    const toggleSeries = (seriesTitle: string) => {
+        setSelectedSeries((prev) => (prev === seriesTitle ? null : seriesTitle));
+    };
+
     const clearAllFilters = () => {
         setActiveChannel("all");
         setActiveBoard("all");
         setSelectedTags([]);
         setSelectedTopic(null);
+        setSelectedSeries(null);
         setSearchKeyword("");
         setSortMode("hot");
         setManualViewMode(null);
     };
 
     const toggleLike = (postId: string) => {
-        const res = repo.toggleLike(postId);
-        setLikedIds((prev) => {
-            const next = new Set(prev);
-            if (res.liked) next.add(postId);
-            else next.delete(postId);
-            return next;
-        });
+        repo.toggleLike(postId);
         bump();
     };
 
     const toggleBookmark = (postId: string) => {
         const res = repo.toggleBookmark(postId);
-        setBookmarkedIds((prev) => {
-            const next = new Set(prev);
-            if (res.bookmarked) next.add(postId);
-            else next.delete(postId);
-            return next;
-        });
         bump();
         message.success(res.bookmarked ? "已加入本地收藏夹" : "已取消收藏");
     };
@@ -142,7 +171,6 @@ export function useCommunityState(repository?: CommunityRepository) {
             message.info("你已经打卡过跑通验证了");
             return;
         }
-        setVerifiedIds((prev) => new Set([...prev, postId]));
         bump();
         message.success("已记录：在你的环境验证跑通 ✅");
     };
@@ -153,7 +181,6 @@ export function useCommunityState(repository?: CommunityRepository) {
             message.info("每个投票贴限投一票");
             return;
         }
-        setVotedOptionByPost((prev) => ({ ...prev, [postId]: optionId }));
         bump();
         message.success("投票成功");
     };
@@ -163,7 +190,6 @@ export function useCommunityState(repository?: CommunityRepository) {
         if (!post) return;
         const res = repo.installWorkflow(postId);
         if (!res.installed) return;
-        setInstalledIds((prev) => new Set([...prev, postId]));
         bump();
         message.success(`「${post.title}」已安装到本地画布工作流库！`);
     };
@@ -180,18 +206,36 @@ export function useCommunityState(repository?: CommunityRepository) {
         navigate(`/canvas/${result.projectId}`);
     };
 
-    const addComment = (postId: string, content: string, withShowcase?: boolean) => {
-        const showcase: ShowcaseAttachment | undefined = withShowcase
-            ? {
-                  imageUrl: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=600&q=80",
-                  caption: "我的交作业返图",
-                  paramsSummary: "本地测试复现 · 1344×768",
-              }
-            : undefined;
+    const addComment = (
+        postId: string,
+        content: string,
+        showcaseInput?: boolean | Partial<ShowcaseAttachment>,
+    ) => {
+        const defaultImg = "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=600&q=80";
+        const showcase: ShowcaseAttachment | undefined =
+            showcaseInput === true
+                ? {
+                      imageUrl: defaultImg,
+                      caption: "我的交作业返图",
+                      paramsSummary: "本地测试复现 · 1344×768",
+                  }
+                : showcaseInput && typeof showcaseInput === "object"
+                  ? {
+                        imageUrl: showcaseInput.imageUrl?.trim() || defaultImg,
+                        caption: showcaseInput.caption?.trim() || "我的交作业返图",
+                        paramsSummary: showcaseInput.paramsSummary?.trim() || undefined,
+                    }
+                  : undefined;
         const created = repo.addComment(postId, content, showcase);
         if (!created) return;
         bump();
-        message.success(withShowcase ? "返图作业已发布到评论区" : "评论已发布");
+        message.success(showcase ? "返图作业已发布到评论区" : "评论已发布");
+    };
+
+    const acceptAnswer = (postId: string, commentId: string) => {
+        if (!repo.acceptAnswer(postId, commentId)) return;
+        bump();
+        message.success("已采纳为最佳答案");
     };
 
     const createPost = (draft: NewPostDraft) => {
@@ -215,6 +259,8 @@ export function useCommunityState(repository?: CommunityRepository) {
         toggleTag,
         selectedTopic,
         toggleTopic,
+        selectedSeries,
+        toggleSeries,
         searchKeyword,
         setSearchKeyword,
         sortMode,
@@ -234,12 +280,15 @@ export function useCommunityState(repository?: CommunityRepository) {
         votedOptionByPost,
         votePoll,
         addComment,
+        acceptAnswer,
         createPost,
         activePost,
         activePostId,
         setActivePostId,
         composerOpen,
         setComposerOpen,
+        creatorTarget,
+        setCreatorTarget,
     };
 }
 

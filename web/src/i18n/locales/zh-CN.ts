@@ -2442,8 +2442,8 @@ export default {
         }
     },
     "community": {
-        "title": "开源社区工作流",
-        "subtitle": "探索与分享由社区创作者贡献的 ComfyUI 工作流，或进入工坊将您自己的工作流一键适配至画布中",
+        "title": "AI 与画布社区",
+        "subtitle": "探索与分享 ComfyUI 画布模板、标准化工作流以及大语言模型与 AI 前沿知识",
         "enterStudio": "进入工作流适配工坊",
         "studioTitle": "工作流适配工坊",
         "studioSubtitle": "导入任意 ComfyUI 原生工作流或生成图，自动识别模态、诊断拓扑、可视化重映射插槽，并一键接入无限画布",

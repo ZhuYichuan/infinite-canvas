@@ -1,21 +1,25 @@
 import { useState } from "react";
 import { Button, Input, Segmented, Select } from "antd";
 import {
+    BookOpen,
     LayoutGrid,
     List,
     Plus,
     RotateCcw,
     Search,
     SlidersHorizontal,
+    User,
 } from "lucide-react";
 
 import {
     COMMUNITY_CHANNELS,
     HOT_TOPICS,
+    SERIES_COLLECTIONS,
     TAG_DIMENSIONS,
 } from "./community-repository";
 import type { CommunitySortMode } from "./community-types";
 import { CommunityComposerModal } from "./components/community-composer-modal";
+import { CommunityCreatorDrawer } from "./components/community-creator-drawer";
 import { CommunityGalleryGrid } from "./components/community-gallery-grid";
 import { CommunityListView } from "./components/community-list-view";
 import { CommunityPostDrawer } from "./components/community-post-drawer";
@@ -102,6 +106,13 @@ export default function CommunityPage() {
                             onClick={() => setFilterOpen((v) => !v)}
                         >
                             多维标签筛选（{selectedTagCount}）
+                        </Button>
+
+                        <Button
+                            icon={<User className="size-3.5" />}
+                            onClick={() => state.setCreatorTarget("me")}
+                        >
+                            我的社区
                         </Button>
 
                         <Button
@@ -217,6 +228,33 @@ export default function CommunityPage() {
             </div>
 
             <div className="mx-auto max-w-[1600px] px-5 py-5">
+                {(state.activeChannel === "all" || state.activeChannel === "llm") && (
+                    <div className="mb-4 flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-500">
+                            <BookOpen className="size-3.5" />
+                            知识专栏合集：
+                        </span>
+                        {SERIES_COLLECTIONS.map((series) => {
+                            const active = state.selectedSeries === series.title;
+                            return (
+                                <button
+                                    key={series.id}
+                                    type="button"
+                                    onClick={() => state.toggleSeries(series.title)}
+                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition ${
+                                        active
+                                            ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
+                                            : "border-stone-200 bg-white text-stone-600 hover:border-stone-400 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300"
+                                    }`}
+                                >
+                                    <span>{series.title}</span>
+                                    <span className="opacity-65">{series.count} 篇</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
                 {state.viewMode === "list" ? (
                     <CommunityListView
                         posts={state.filteredPosts}
@@ -242,6 +280,13 @@ export default function CommunityPage() {
                 open={state.composerOpen}
                 onClose={() => state.setComposerOpen(false)}
                 onPublish={state.createPost}
+            />
+
+            <CommunityCreatorDrawer
+                target={state.creatorTarget}
+                state={state}
+                onClose={() => state.setCreatorTarget(null)}
+                onSelectPost={(postId) => state.setActivePostId(postId)}
             />
         </div>
     );

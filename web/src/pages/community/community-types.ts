@@ -131,6 +131,7 @@ export interface CommunityQuery {
     board: CommunityBoardId | "all";
     tags: string[];
     topic: string | null;
+    series?: string | null;
     keyword: string;
     sort: CommunitySortMode;
 }
@@ -141,11 +142,17 @@ export interface NewPostDraft {
     title: string;
     summary: string;
     markdown?: string;
+    coverImageUrl?: string;
+    beforeImageUrl?: string;
+    afterImageUrl?: string;
+    seriesTitle?: string;
     tags: Partial<Record<TagDimensionKey, string[]>>;
     topics: string[];
     workflowJsonText?: string;
     workflowCategory?: WorkflowCategory;
     minVram?: string;
+    templatePayload?: TemplatePayload;
+    pollOptionLabels?: string[];
 }
 
 export interface WorkflowValidationResult {
@@ -167,6 +174,7 @@ export interface CommunityRepository {
     queryPosts(query: CommunityQuery): CommunityPost[];
     createPost(draft: NewPostDraft): CommunityPost;
     addComment(postId: string, content: string, showcase?: ShowcaseAttachment): CommunityComment | undefined;
+    acceptAnswer(postId: string, commentId: string): boolean;
     toggleLike(postId: string): { liked: boolean; likes: number };
     toggleBookmark(postId: string): { bookmarked: boolean; bookmarks: number };
     verifyWorkflowRun(postId: string): { accepted: boolean; verifiedRuns: number };

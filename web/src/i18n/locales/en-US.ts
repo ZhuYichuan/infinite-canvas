@@ -2442,8 +2442,8 @@ export default {
         }
     },
     "community": {
-        "title": "Community Workflows",
-        "subtitle": "Discover and share ComfyUI workflows contributed by community creators, or port your own workflows into Infinite Canvas via the studio",
+        "title": "AI & Canvas Community",
+        "subtitle": "Discover and share ComfyUI canvas templates, standardized workflows, and LLM/AI knowledge",
         "enterStudio": "Open Workflow Adaptation Studio",
         "studioTitle": "Workflow Adaptation Studio",
         "studioSubtitle": "Import any native ComfyUI workflow or generated image, auto-detect modality, diagnose topology, reassign slots interactively, and integrate directly into Infinite Canvas",

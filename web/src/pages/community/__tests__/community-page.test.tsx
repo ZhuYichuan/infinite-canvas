@@ -35,8 +35,8 @@ const { default: CommunityPage } = await import("../index");
 let root: Root;
 let container: HTMLDivElement;
 
-function renderCommunity() {
-    act(() => {
+async function renderCommunity() {
+    await act(async () => {
         root.render(
             <AntdApp>
                 <MemoryRouter initialEntries={["/community"]}>
@@ -81,8 +81,8 @@ describe("CommunityPage UI integration seam", () => {
         vi.unstubAllGlobals();
     });
 
-    it("renders Gallery view without any /community/studio entry and switches to adaptive list view on knowledge board", () => {
-        renderCommunity();
+    it("renders Gallery view without any /community/studio entry and switches to adaptive list view on knowledge board", async () => {
+        await renderCommunity();
 
         expect(container.textContent).not.toContain("工作流适配工坊");
         expect(container.querySelector('[data-testid="community-gallery-view"]')).not.toBeNull();
@@ -99,8 +99,8 @@ describe("CommunityPage UI integration seam", () => {
         expect(container.querySelector('[data-testid="community-list-view"]')).not.toBeNull();
     });
 
-    it("opens reading drawer, submits a Showcase Reply comment, and clones Canvas Template to /canvas/:id", () => {
-        renderCommunity();
+    it("opens reading drawer, submits a Showcase Reply comment, and clones Canvas Template to /canvas/:id", async () => {
+        await renderCommunity();
 
         const templateBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
             btn.textContent?.includes("画布模板"),
@@ -134,8 +134,8 @@ describe("CommunityPage UI integration seam", () => {
         expect(container.querySelector('[data-testid="canvas-route"]')).not.toBeNull();
     });
 
-    it("submits a Showcase Reply inside the open Drawer and validates workflow JSON in Composer", () => {
-        renderCommunity();
+    it("submits a Showcase Reply inside the open Drawer and validates workflow JSON in Composer", async () => {
+        await renderCommunity();
 
         const firstArticle = container.querySelector("article");
         expect(firstArticle).not.toBeNull();
@@ -227,5 +227,64 @@ describe("CommunityPage UI integration seam", () => {
         });
 
         expect(container.textContent).toContain("我的标准工作流发布测试");
+    });
+
+    it("filters by Knowledge Series and opens Creator / My Community drawer", async () => {
+        await renderCommunity();
+
+        const seriesChip = Array.from(container.querySelectorAll("button")).find((btn) =>
+            btn.textContent?.includes("Agent × MCP 自动编排无限画布实战"),
+        );
+        expect(seriesChip).toBeDefined();
+
+        act(() => {
+            seriesChip!.click();
+        });
+
+        const articles = Array.from(container.querySelectorAll("article"));
+        expect(articles.length).toBe(2);
+        expect(articles.every((el) => el.textContent?.includes("Agent × MCP"))).toBe(true);
+
+        const myCommunityBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+            btn.textContent?.includes("我的社区"),
+        );
+        expect(myCommunityBtn).toBeDefined();
+
+        act(() => {
+            myCommunityBtn!.click();
+        });
+
+        expect(document.body.textContent).toContain("我的社区主页");
+        expect(document.body.textContent).toContain("我的收藏");
+    });
+
+    it("accepts a best answer inside Q&A drawer and renders custom Showcase Reply caption", async () => {
+        await renderCommunity();
+
+        const qaBoardBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+            btn.textContent?.includes("问答与活动"),
+        );
+        act(() => {
+            qaBoardBtn!.click();
+        });
+
+        const openQaCard = Array.from(container.querySelectorAll("article")).find((el) =>
+            el.textContent?.includes("本地 Ollama 跑 Qwen3"),
+        );
+        expect(openQaCard).toBeDefined();
+        act(() => {
+            openQaCard!.click();
+        });
+
+        const acceptBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+            btn.textContent?.includes("采纳为最佳答案"),
+        );
+        expect(acceptBtn).toBeDefined();
+        act(() => {
+            acceptBtn!.click();
+        });
+
+        expect(document.body.textContent).toContain("最佳答案");
+        expect(document.body.textContent).toContain("已解决");
     });
 });

@@ -1,5 +1,6 @@
 import { nanoid } from "nanoid";
 
+import { localForageStorage } from "@/lib/localforage-storage";
 import { useCanvasStore } from "@/stores/canvas/use-canvas-store";
 import { useConfigStore, type ComfyWorkflowItem } from "@/stores/use-config-store";
 import {
@@ -28,6 +29,22 @@ export {
     SERIES_COLLECTIONS,
     TAG_DIMENSIONS,
 };
+
+export interface CommunityStorageAdapter {
+    getItem(key: string): Promise<string | null> | string | null;
+    setItem(key: string, value: string): Promise<void> | void;
+}
+
+const COMMUNITY_STORAGE_KEY = "infinite-canvas:community_v2_state";
+
+interface PersistedCommunitySnapshot {
+    posts: CommunityPost[];
+    likedIds: string[];
+    bookmarkedIds: string[];
+    verifiedIds: string[];
+    installedIds: string[];
+    votedOptionByPost: Record<string, string>;
+}
 
 export function validateStandardWorkflowJson(input: unknown): WorkflowValidationResult {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -89,15 +106,82 @@ export class LocalCommunityRepository implements CommunityRepository {
     private likedIds = new Set<string>();
     private bookmarkedIds = new Set<string>();
     private verifiedIds = new Set<string>();
-    private votedPosts = new Set<string>();
+    private installedIds = new Set<string>();
+    private votedOptionByPost: Record<string, string> = {};
+    private storage: CommunityStorageAdapter;
+    private pendingPersist: Promise<void> = Promise.resolve();
 
-    constructor(initialPosts: CommunityPost[] = createInitialCommunityPosts()) {
+    constructor(
+        initialPosts: CommunityPost[] = createInitialCommunityPosts(),
+        storage: CommunityStorageAdapter = localForageStorage,
+    ) {
+        this.storage = storage;
         this.posts = initialPosts.map((p) => ({
             ...p,
             comments: [...p.comments],
             pollOptions: p.pollOptions?.map((o) => ({ ...o })),
             workflowAsset: p.workflowAsset ? { ...p.workflowAsset } : undefined,
         }));
+    }
+
+    async hydrate(): Promise<void> {
+        try {
+            const raw = await this.storage.getItem(COMMUNITY_STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw) as Partial<PersistedCommunitySnapshot>;
+            if (Array.isArray(parsed.posts) && parsed.posts.length > 0) {
+                this.posts = parsed.posts;
+            }
+            if (Array.isArray(parsed.likedIds)) this.likedIds = new Set(parsed.likedIds);
+            if (Array.isArray(parsed.bookmarkedIds)) this.bookmarkedIds = new Set(parsed.bookmarkedIds);
+            if (Array.isArray(parsed.verifiedIds)) this.verifiedIds = new Set(parsed.verifiedIds);
+            if (Array.isArray(parsed.installedIds)) this.installedIds = new Set(parsed.installedIds);
+            if (parsed.votedOptionByPost && typeof parsed.votedOptionByPost === "object") {
+                this.votedOptionByPost = { ...parsed.votedOptionByPost };
+            }
+        } catch {
+            // Keep initial seed state if stored JSON is unreadable
+        }
+    }
+
+    private schedulePersist(): void {
+        const snapshot: PersistedCommunitySnapshot = {
+            posts: this.posts,
+            likedIds: [...this.likedIds],
+            bookmarkedIds: [...this.bookmarkedIds],
+            verifiedIds: [...this.verifiedIds],
+            installedIds: [...this.installedIds],
+            votedOptionByPost: { ...this.votedOptionByPost },
+        };
+        this.pendingPersist = this.pendingPersist
+            .then(async () => {
+                await this.storage.setItem(COMMUNITY_STORAGE_KEY, JSON.stringify(snapshot));
+            })
+            .catch(() => {});
+    }
+
+    async flushPersistence(): Promise<void> {
+        await this.pendingPersist;
+    }
+
+    isLiked(postId: string): boolean {
+        return this.likedIds.has(postId);
+    }
+
+    isBookmarked(postId: string): boolean {
+        return this.bookmarkedIds.has(postId);
+    }
+
+    isVerified(postId: string): boolean {
+        return this.verifiedIds.has(postId);
+    }
+
+    isInstalled(postId: string): boolean {
+        return this.installedIds.has(postId);
+    }
+
+    getVotedOption(postId: string): string | undefined {
+        return this.votedOptionByPost[postId];
     }
 
     listPosts(): CommunityPost[] {
@@ -120,6 +204,9 @@ export class LocalCommunityRepository implements CommunityRepository {
                 return false;
             }
             if (query.topic && !post.topics.includes(query.topic)) {
+                return false;
+            }
+            if (query.series && post.series?.title !== query.series) {
                 return false;
             }
             if (query.tags.length > 0) {
@@ -185,13 +272,54 @@ export class LocalCommunityRepository implements CommunityRepository {
             };
         }
 
+        let pollOptions: CommunityPost["pollOptions"];
+        if (draft.pollOptionLabels && draft.pollOptionLabels.length > 0) {
+            const cleanLabels = draft.pollOptionLabels.map((l) => l.trim()).filter(Boolean);
+            if (cleanLabels.length < 2) {
+                throw new Error("社区投票至少需要 2 个有效选项。");
+            }
+            pollOptions = cleanLabels.map((label, idx) => ({
+                id: `opt-${nanoid(4)}-${idx}`,
+                label,
+                votes: 0,
+            }));
+        }
+
+        const templateNodes: CommunityPost["templateNodes"] = draft.templatePayload
+            ? draft.templatePayload.nodes.map((n) => ({
+                  label: n.title || String(n.type),
+                  type:
+                      n.type === "text" ||
+                      n.type === "image" ||
+                      n.type === "video" ||
+                      n.type === "audio" ||
+                      n.type === "config"
+                          ? n.type
+                          : "plugin",
+              }))
+            : undefined;
+
+        const resolvedKind = workflowAsset
+            ? "workflow"
+            : draft.templatePayload
+              ? "template"
+              : pollOptions
+                ? "poll"
+                : draft.kind;
+
         const newPost: CommunityPost = {
             id: `post-${nanoid(6)}`,
             board: draft.board,
-            kind: workflowAsset ? "workflow" : draft.kind,
+            kind: resolvedKind,
             title: draft.title.trim(),
             summary: draft.summary.trim(),
             markdown: draft.markdown?.trim() || undefined,
+            coverImageUrl: draft.coverImageUrl?.trim() || draft.afterImageUrl?.trim() || undefined,
+            beforeImageUrl: draft.beforeImageUrl?.trim() || undefined,
+            afterImageUrl: draft.afterImageUrl?.trim() || undefined,
+            series: draft.seriesTitle?.trim()
+                ? { title: draft.seriesTitle.trim(), part: "社区投稿" }
+                : undefined,
             author: { name: "当前社区成员", badge: "创作者", avatarText: "我" },
             createdAt: "刚刚",
             coverGradient: "from-sky-500/20 via-indigo-500/10 to-purple-500/15",
@@ -199,13 +327,17 @@ export class LocalCommunityRepository implements CommunityRepository {
             tags: draft.tags,
             topics: draft.topics,
             workflowAsset,
-            qaStatus: draft.kind === "qa" ? "open" : undefined,
+            templateNodes,
+            templatePayload: draft.templatePayload,
+            pollOptions,
+            qaStatus: resolvedKind === "qa" ? "open" : undefined,
             likes: 1,
             bookmarks: 0,
             forks: 0,
             comments: [],
         };
         this.posts = [newPost, ...this.posts];
+        this.schedulePersist();
         return newPost;
     }
 
@@ -223,7 +355,22 @@ export class LocalCommunityRepository implements CommunityRepository {
             showcaseAttachment: showcase,
         };
         post.comments = [...post.comments, comment];
+        this.schedulePersist();
         return comment;
+    }
+
+    acceptAnswer(postId: string, commentId: string): boolean {
+        const post = this.getPost(postId);
+        if (!post || post.kind !== "qa") return false;
+        const exists = post.comments.some((c) => c.id === commentId);
+        if (!exists) return false;
+        post.comments = post.comments.map((c) => ({
+            ...c,
+            isAcceptedAnswer: c.id === commentId,
+        }));
+        post.qaStatus = "solved";
+        this.schedulePersist();
+        return true;
     }
 
     toggleLike(postId: string): { liked: boolean; likes: number } {
@@ -237,6 +384,7 @@ export class LocalCommunityRepository implements CommunityRepository {
             this.likedIds.add(postId);
             post.likes += 1;
         }
+        this.schedulePersist();
         return { liked: !has, likes: post.likes };
     }
 
@@ -251,6 +399,7 @@ export class LocalCommunityRepository implements CommunityRepository {
             this.bookmarkedIds.add(postId);
             post.bookmarks += 1;
         }
+        this.schedulePersist();
         return { bookmarked: !has, bookmarks: post.bookmarks };
     }
 
@@ -262,18 +411,20 @@ export class LocalCommunityRepository implements CommunityRepository {
         }
         this.verifiedIds.add(postId);
         post.workflowAsset.verifiedRuns += 1;
+        this.schedulePersist();
         return { accepted: true, verifiedRuns: post.workflowAsset.verifiedRuns };
     }
 
     votePoll(postId: string, optionId: string): { accepted: boolean } {
         const post = this.getPost(postId);
-        if (!post?.pollOptions || this.votedPosts.has(postId)) {
+        if (!post?.pollOptions || this.votedOptionByPost[postId]) {
             return { accepted: false };
         }
         const target = post.pollOptions.find((o) => o.id === optionId);
         if (!target) return { accepted: false };
-        this.votedPosts.add(postId);
+        this.votedOptionByPost[postId] = optionId;
         target.votes += 1;
+        this.schedulePersist();
         return { accepted: true };
     }
 
@@ -290,7 +441,9 @@ export class LocalCommunityRepository implements CommunityRepository {
             description: post.summary,
         };
         useConfigStore.getState().saveWorkflowGlobally(workflowItem);
+        this.installedIds.add(postId);
         post.forks += 1;
+        this.schedulePersist();
         return { installed: true, forks: post.forks };
     }
 
@@ -305,6 +458,7 @@ export class LocalCommunityRepository implements CommunityRepository {
             connections: post.templatePayload.connections,
         });
         post.forks += 1;
+        this.schedulePersist();
         return {
             projectId,
             requiredNodes: post.templatePayload.requiredNodes,
