@@ -1,16 +1,20 @@
-import { useState } from "react";
-import { Button, Input, Modal, Segmented, Select, Tag } from "antd";
+import { useMemo, useState } from "react";
+import { Alert, Button, Input, Modal, Segmented, Select, Tag } from "antd";
 
+import type { WorkflowCategory } from "@/stores/use-config-store";
 import {
     COMMUNITY_BOARDS,
     TAG_DIMENSIONS,
-    type CommunityBoardId,
-    type CommunityPostKind,
-    type TagDimensionKey,
-} from "../prototype-data";
-import type { NewPostDraft } from "../use-community-prototype";
+    validateStandardWorkflowJson,
+} from "../community-repository";
+import type {
+    CommunityBoardId,
+    CommunityPostKind,
+    NewPostDraft,
+    TagDimensionKey,
+} from "../community-types";
 
-interface PrototypeComposerModalProps {
+interface CommunityComposerModalProps {
     open: boolean;
     onClose: () => void;
     onPublish: (draft: NewPostDraft) => void;
@@ -18,25 +22,51 @@ interface PrototypeComposerModalProps {
 
 type ComposerMode = "asset" | "article" | "qa";
 
-const MODE_DEFAULT_BOARD: Record<ComposerMode, { board: CommunityBoardId; kind: CommunityPostKind }> = {
+const MODE_DEFAULTS: Record<ComposerMode, { board: CommunityBoardId; kind: CommunityPostKind }> = {
     asset: { board: "square", kind: "showcase" },
     article: { board: "knowledge", kind: "article" },
-    qa: { board: "qa", kind: "qa" },
+    qa: { board: "qa_events", kind: "qa" },
 };
 
-export function PrototypeComposerModal({ open, onClose, onPublish }: PrototypeComposerModalProps) {
+const WORKFLOW_CATEGORIES: Array<{ label: string; value: WorkflowCategory }> = [
+    { label: "文生图 (t2i)", value: "t2i" },
+    { label: "图生图 (i2i)", value: "i2i" },
+    { label: "局部重绘 (inpaint)", value: "inpaint" },
+    { label: "全能参考视频 (omniVideo)", value: "omniVideo" },
+    { label: "首尾帧视频 (frameVideo)", value: "frameVideo" },
+    { label: "音乐音频 (audio)", value: "audio" },
+    { label: "人脸修复 (faceRefine)", value: "faceRefine" },
+    { label: "深度视频 (depthVideo)", value: "depthVideo" },
+];
+
+export function CommunityComposerModal({ open, onClose, onPublish }: CommunityComposerModalProps) {
     const [mode, setMode] = useState<ComposerMode>("asset");
     const [board, setBoard] = useState<CommunityBoardId>("square");
     const [title, setTitle] = useState("");
     const [summary, setSummary] = useState("");
     const [markdown, setMarkdown] = useState("");
+    const [workflowJsonText, setWorkflowJsonText] = useState("");
+    const [workflowCategory, setWorkflowCategory] = useState<WorkflowCategory>("t2i");
+    const [minVram, setMinVram] = useState("12 GB");
     const [selectedTags, setSelectedTags] = useState<Partial<Record<TagDimensionKey, string[]>>>({});
     const [topicInput, setTopicInput] = useState("");
     const [topics, setTopics] = useState<string[]>([]);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+
+    const workflowCheck = useMemo(() => {
+        if (!workflowJsonText.trim()) return null;
+        try {
+            const parsed = JSON.parse(workflowJsonText) as unknown;
+            return validateStandardWorkflowJson(parsed);
+        } catch {
+            return { valid: false, slots: [], error: "工作流 JSON 语法无效，请确认上传标准 ComfyUI API JSON。" };
+        }
+    }, [workflowJsonText]);
 
     const handleModeChange = (nextMode: ComposerMode) => {
         setMode(nextMode);
-        setBoard(MODE_DEFAULT_BOARD[nextMode].board);
+        setBoard(MODE_DEFAULTS[nextMode].board);
+        setSubmitError(null);
     };
 
     const toggleDimTag = (dim: TagDimensionKey, tag: string) => {
@@ -55,30 +85,44 @@ export function PrototypeComposerModal({ open, onClose, onPublish }: PrototypeCo
         setTopicInput("");
     };
 
-    const handleSubmit = () => {
-        if (!title.trim() || !summary.trim()) return;
-        onPublish({
-            board,
-            kind: MODE_DEFAULT_BOARD[mode].kind,
-            title,
-            summary,
-            markdown: mode === "article" ? markdown || `## ${title}\n\n${summary}` : undefined,
-            tags: selectedTags,
-            topics,
-        });
+    const resetForm = () => {
         setTitle("");
         setSummary("");
         setMarkdown("");
+        setWorkflowJsonText("");
         setSelectedTags({});
         setTopics([]);
+        setSubmitError(null);
+    };
+
+    const handleSubmit = () => {
+        if (!title.trim() || !summary.trim()) return;
+        setSubmitError(null);
+        try {
+            onPublish({
+                board,
+                kind: MODE_DEFAULTS[mode].kind,
+                title,
+                summary,
+                markdown: mode === "article" ? markdown || `## ${title}\n\n${summary}` : undefined,
+                tags: selectedTags,
+                topics,
+                workflowJsonText: workflowJsonText.trim() || undefined,
+                workflowCategory,
+                minVram,
+            });
+            resetForm();
+        } catch (err: unknown) {
+            setSubmitError(err instanceof Error ? err.message : String(err));
+        }
     };
 
     return (
         <Modal
-            title="发布社区内容（原型演示）"
+            title="发布社区内容"
             open={open}
             onCancel={onClose}
-            width={720}
+            width={740}
             footer={[
                 <Button key="cancel" onClick={onClose}>
                     取消
@@ -89,7 +133,7 @@ export function PrototypeComposerModal({ open, onClose, onPublish }: PrototypeCo
                     disabled={!title.trim() || !summary.trim()}
                     onClick={handleSubmit}
                 >
-                    立即发布到原型列表
+                    发布到社区
                 </Button>,
             ]}
         >
@@ -99,11 +143,13 @@ export function PrototypeComposerModal({ open, onClose, onPublish }: PrototypeCo
                     value={mode}
                     onChange={(val) => handleModeChange(val as ComposerMode)}
                     options={[
-                        { label: "作品 / 画布 / 工作流分享", value: "asset" },
+                        { label: "作品 / 模板 / 工作流分享", value: "asset" },
                         { label: "AI & 大模型知识长文", value: "article" },
-                        { label: "问答 / 报错急救", value: "qa" },
+                        { label: "问答 / 报错求助", value: "qa" },
                     ]}
                 />
+
+                {submitError && <Alert type="error" showIcon title={submitError} />}
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     <div>
@@ -120,7 +166,7 @@ export function PrototypeComposerModal({ open, onClose, onPublish }: PrototypeCo
                         <Input
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            placeholder="例如：用本地 Qwen3 + MCP 自动搭建 10 节点分镜画布"
+                            placeholder="例如：用本地 Qwen3 + MCP 自动搭建分镜画布"
                         />
                     </div>
                 </div>
@@ -149,6 +195,52 @@ export function PrototypeComposerModal({ open, onClose, onPublish }: PrototypeCo
                     </div>
                 )}
 
+                {mode === "asset" && (
+                    <div className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-800">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                                附带标准 ComfyUI 工作流 JSON（可选，需包含 _meta.title 槽位）
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Select
+                                    size="small"
+                                    className="w-40"
+                                    value={workflowCategory}
+                                    options={WORKFLOW_CATEGORIES}
+                                    onChange={(v) => setWorkflowCategory(v)}
+                                />
+                                <Input
+                                    size="small"
+                                    className="w-24"
+                                    value={minVram}
+                                    onChange={(e) => setMinVram(e.target.value)}
+                                    placeholder="显存要求"
+                                />
+                            </div>
+                        </div>
+                        <Input.TextArea
+                            rows={3}
+                            value={workflowJsonText}
+                            onChange={(e) => {
+                                setWorkflowJsonText(e.target.value);
+                                setSubmitError(null);
+                            }}
+                            placeholder='粘贴 ComfyUI API JSON（节点中需包含 "_meta": { "title": "prompt" } 等标准槽位）'
+                        />
+                        {workflowCheck && (
+                            <Alert
+                                type={workflowCheck.valid ? "success" : "warning"}
+                                showIcon
+                                title={
+                                    workflowCheck.valid
+                                        ? `槽位校验通过：${workflowCheck.slots.join("、")}`
+                                        : workflowCheck.error
+                                }
+                            />
+                        )}
+                    </div>
+                )}
+
                 <div className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-800">
                     <div className="text-xs font-semibold text-stone-700 dark:text-stone-300">多维结构化标签</div>
                     <div className="space-y-2">
@@ -162,7 +254,7 @@ export function PrototypeComposerModal({ open, onClose, onPublish }: PrototypeCo
                                             key={tag}
                                             type="button"
                                             onClick={() => toggleDimTag(dim.key, tag)}
-                                            className={`rounded px-2 py-0.5 text-[11px] transition cursor-pointer ${
+                                            className={`cursor-pointer rounded px-2 py-0.5 text-[11px] transition ${
                                                 active
                                                     ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
                                                     : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300"
