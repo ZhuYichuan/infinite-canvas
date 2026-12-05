@@ -27,7 +27,7 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
         initialX: 0,
         initialY: 0,
         hasMoved: false,
-        startedOnBackground: false,
+        deselectOnClick: false,
     });
     const scaleRef = useRef(viewport.k);
     const latestViewportRef = useRef<ViewportTransform>(viewport);
@@ -141,7 +141,8 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
         const isBackgroundClick = !target?.closest("[data-node-id],[data-connection-id],[data-selection-overlay],[data-connection-handle],[data-connection-scissors]");
         const temporaryTool = event.ctrlKey || isSpacePressed;
         const activeTool = temporaryTool ? (tool === "select" ? "pan" : "select") : tool;
-        const shouldPan = event.button === 1 || (event.button === 0 && (isSpacePressed || (activeTool === "pan" && isBackgroundClick)));
+        const isRightDrag = event.button === 2 && isBackgroundClick;
+        const shouldPan = isRightDrag || event.button === 1 || (event.button === 0 && (isSpacePressed || (activeTool === "pan" && isBackgroundClick)));
 
         if (shouldPan) {
             event.preventDefault();
@@ -154,7 +155,7 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
                 initialX: latestViewportRef.current.x,
                 initialY: latestViewportRef.current.y,
                 hasMoved: false,
-                startedOnBackground: isBackgroundClick,
+                deselectOnClick: isBackgroundClick && !isRightDrag,
             };
             setIsPanning(true);
             document.body.style.cursor = "grabbing";
@@ -191,17 +192,20 @@ export function InfiniteCanvas({ containerRef, viewport, tool, backgroundMode = 
             };
 
             latestViewportRef.current = nextVp;
+            nextViewportRef.current = nextVp;
             if (frameRef.current) return;
             frameRef.current = requestAnimationFrame(() => {
                 frameRef.current = null;
-                onViewportChange(nextVp);
+                const pending = nextViewportRef.current;
+                nextViewportRef.current = null;
+                if (pending) onViewportChange(pending);
             });
         };
 
         const handlePointerUp = () => {
             if (!panState.current.isPanning) return;
 
-            if (!panState.current.hasMoved && panState.current.startedOnBackground) {
+            if (!panState.current.hasMoved && panState.current.deselectOnClick) {
                 onCanvasDeselect?.();
             }
             panState.current.isPanning = false;

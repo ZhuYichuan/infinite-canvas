@@ -63,6 +63,43 @@ describe("Canvas Performance Benchmark & Regression Suite", () => {
         vi.restoreAllMocks();
     });
 
+    it("pans on a right drag from empty space and preserves node right-clicks", async () => {
+        const onViewportChange = vi.fn();
+        const onCanvasDeselect = vi.fn();
+        const onNodeContextMenu = vi.fn();
+        const containerRef = { current: container };
+        await act(async () => {
+            root.render(
+                <InfiniteCanvas containerRef={containerRef} viewport={{ x: 10, y: 20, k: 2 }} tool="select" onViewportChange={onViewportChange} onCanvasDeselect={onCanvasDeselect}>
+                    <div data-node-id="node" onContextMenu={onNodeContextMenu} />
+                </InfiniteCanvas>,
+            );
+        });
+        const canvas = container.firstElementChild as HTMLElement;
+        const capture = vi.spyOn(canvas, "setPointerCapture");
+        const node = canvas.querySelector("[data-node-id]")!;
+        const pointer = (target: EventTarget, type: string, clientX: number, clientY: number) =>
+            target.dispatchEvent(new PointerEvent(type, { button: type === "pointermove" ? -1 : 2, pointerId: 1, clientX, clientY, bubbles: true, cancelable: true }));
+
+        await act(async () => {
+            pointer(node, "pointerdown", 100, 100);
+            node.dispatchEvent(new MouseEvent("contextmenu", { button: 2, bubbles: true }));
+            pointer(window, "pointerup", 100, 100);
+            pointer(canvas, "pointerdown", 100, 100);
+            pointer(window, "pointerup", 100, 100);
+            pointer(canvas, "pointerdown", 100, 100);
+            pointer(window, "pointermove", 110, 105);
+            pointer(window, "pointermove", 130, 120);
+            pointer(window, "pointerup", 130, 120);
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        });
+
+        expect(onNodeContextMenu).toHaveBeenCalledOnce();
+        expect(capture).toHaveBeenCalledTimes(2);
+        expect(onCanvasDeselect).not.toHaveBeenCalled();
+        expect(onViewportChange).toHaveBeenCalledExactlyOnceWith({ x: 40, y: 40, k: 2 });
+    });
+
     describe("Benchmark 1: Wheel Zoom Frequency & RAF Throttling", () => {
         it("batches high-frequency wheel bursts into RAF updates instead of firing synchronously every event", async () => {
             const onViewportChange = vi.fn();
